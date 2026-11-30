@@ -32,6 +32,10 @@
       "types": "./dist/licence/index.d.ts",
       "default": "./dist/licence/index.js"
     },
+    "./realtime": {
+      "types": "./dist/realtime/index.d.ts",
+      "default": "./dist/realtime/index.js"
+    },
     "./theme-check": {
       "types": "./dist/theme-check/index.d.ts",
       "default": "./dist/theme-check/index.js"
@@ -71,7 +75,8 @@
     "maplibre-gl": ">=5.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router": ">=8.0.0"
+    "react-router": ">=8.0.0",
+    "socket.io-client": ">=4.8.0"
   },
   "peerDependenciesMeta": {
     "@iveri/contracts": {
@@ -81,6 +86,9 @@
       "optional": true
     },
     "react-router": {
+      "optional": true
+    },
+    "socket.io-client": {
       "optional": true
     }
   },
@@ -107,6 +115,7 @@
     "react-dom": "^19.3.1",
     "react-router": "^8.5.1",
     "rimraf": "^6.1.4",
+    "socket.io-client": "^4.8.4",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.3.6",

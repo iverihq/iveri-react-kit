@@ -56,6 +56,37 @@ try {
 }
 
 /**
+ * The root must reach no optional peer, at any depth. Loading it above cannot prove that on its own: every optional
+ * peer is installed here as a dev dependency, so a root that imported one would load fine in this repo and throw in
+ * an app without it. So the root's own module graph is walked and every bare import in it read.
+ */
+const optionalPeers = Object.entries(manifest.peerDependenciesMeta ?? {})
+    .filter(([, meta]) => meta.optional === true)
+    .map(([name]) => name);
+const specifierPattern = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/gu;
+const visited = new Set();
+const pending = [resolve('dist/index.js')];
+
+while (pending.length > 0) {
+    const file = pending.pop();
+    if (visited.has(file) || !existsSync(file)) continue;
+    visited.add(file);
+
+    for (const [, specifier] of readFileSync(file, 'utf8').matchAll(specifierPattern)) {
+        if (specifier.startsWith('.')) {
+            pending.push(resolve(dirname(file), specifier));
+            continue;
+        }
+        const peer = optionalPeers.find((name) => specifier === name || specifier.startsWith(`${name}/`));
+        if (peer !== undefined) {
+            const relative = file.slice(resolve('.').length + 1);
+            failures.push(`${relative} imports ${specifier}; the root must not reach the optional peer ${peer}`);
+        }
+    }
+}
+console.log(`@iveri/react-kit: the root's ${visited.size} modules reach no optional peer`);
+
+/**
  * Everything the theme imports has to reach a consumer: a font package as a real dependency, a
  * sibling stylesheet inside `files`. A Vite build resolves these from `node_modules`, so a missing
  * one fails in the *app* with a path nobody recognises — and the reason the foundation exists is

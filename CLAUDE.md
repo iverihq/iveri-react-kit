@@ -26,9 +26,9 @@ the top level and nothing nested is correct.
 backoffices: each shows a company's licence for its product in the companies list and on the company's page. **Nine
 had written it nine times**, under five file names, and had drifted: some showed seats and some did not, none said a
 licence was about to end. Billing's `LicenceStatus` decides the words, so this is where the rule above applies:
-`@iveri/contracts` is a **peer**, optional, and only this entry point imports it — `verify-package.mjs` proving
-`dist/index.js` loads without it is what keeps the root free of it. A consumer that imports `/licence` already depends
-on contracts directly, which satisfies the peer; `pnpm ls @iveri/contracts --depth 2` must still show one copy.
+`@iveri/contracts` is a **peer**, optional, and only this entry point (and later `/realtime`) imports it —
+`verify-package.mjs` walking `dist/index.js`'s imports keeps the root free of it. A consumer that imports `/licence`
+already depends on contracts directly, which satisfies the peer; `pnpm ls @iveri/contracts --depth 2` must still show one copy.
 
 - **Strings are `web-shell`'s `shell.licence.*`**, like the password-reset forms: ten backoffices saying the same five
   states in three languages is thirty chances to read differently.
@@ -37,6 +37,25 @@ on contracts directly, which satisfies the peer; `pnpm ls @iveri/contracts --dep
   words; cancelled is grey, a decision rather than a failure. Days are UTC calendar days, formatted in UTC.
 - **It only shows.** A licence is changed in `iveri-backoffice-web`; `LicencePanel`'s `actions` slot is where an app
   puts the link there.
+
+## `/realtime`: one socket for the panels' refetch hints (2026-11-30)
+
+`@iveri/react-kit/realtime` carries `openRealtimeSocket` and `openRealtimeSubscription`. gym-tenant-admin-web wrote the
+socket and clinic-tenant-admin-web copied it byte for byte on 2026-11-27, spec and fake socket included: the
+second-consumer rule. `socket.io-client` is an optional peer and `@iveri/contracts` stays one, both reached from this
+entry point alone.
+
+- **What moved is the transport, not the meaning.** The socket's refusal handling (refresh through the app's one
+  `refreshSession`, reconnect, give up after three in a row) and the grant-on-every-`ready` subscribe. Which hint makes
+  which query stale stays in each app's hook, beside the queries it names.
+- **`requestGrant` takes `Pick<RealtimeSubscriptionGrantResponse, 'grant'>`**, so an app's grant call fits unchanged.
+- **`verify-package.mjs` now walks the root's module graph** for optional peers. Its load check alone never proved the
+  root free of `@iveri/contracts`, as this file used to claim: every optional peer is a dev dependency here, so a root
+  that imported one loaded fine. Proven by appending the realtime export to `dist/index.js`: three failures.
+- **The fake socket is `src/realtime/fake-socket.spec-support.ts`**, excluded from the build like the specs: it
+  imports `vitest`. Apps keep their own copy for their hook specs.
+- **An app's spec cannot mock `socket.io-client` through the kit**: Vitest leaves `node_modules` external, so the kit's
+  import is not intercepted. Mock `@iveri/react-kit/realtime` and pass `connect`.
 
 ## `@iveri/tokens` is a **build-time** dependency since 0.9.0 (2026-11-06)
 

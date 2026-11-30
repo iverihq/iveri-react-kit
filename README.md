@@ -10,6 +10,9 @@ The Iveri design foundation and the shared React primitives every panel is built
 @iveri/react-kit/shell      AdminShell and ProductShell. `react-router` is an optional peer
 @iveri/react-kit/licence    LicenceBadge and LicencePanel, a company's product licence in a
                             product backoffice. `@iveri/contracts` is an optional peer
+@iveri/react-kit/realtime   openRealtimeSocket and openRealtimeSubscription, a socket to the
+                            realtime gateway that survives a stale token. `socket.io-client`
+                            and `@iveri/contracts` are optional peers
 @iveri/react-kit/theme-check
                             findUnknownThemeClasses, for an app's spec: the colour and
                             type-size classes its source names that the theme does not define
@@ -17,7 +20,7 @@ The Iveri design foundation and the shared React primitives every panel is built
                             motion and the base layer
 ```
 
-It depends on `@iveri/contracts` only as an **optional peer**, reached from `/licence` alone, so
+It depends on `@iveri/contracts` only as an **optional peer**, reached from `/licence` and `/realtime` alone, so
 the root never needs it and a consumer's own copy is the only one installed — see `CLAUDE.md` —
 and on `@iveri/nest-sdk` never. Its only runtime dependencies are the three
 self-hosted font packages the theme imports and `intl-messageformat`. React 19 is the peer.
@@ -247,10 +250,50 @@ const refreshSession = createSessionRefresh<AuthTokens>({
 
 `readTokens` must return what shared storage holds now rather than a copy from before the lock.
 
+## Realtime refetch hints (0.31.0)
+
+`@iveri/react-kit/realtime` opens a socket to `iveri-realtime` and subscribes to one room through a grant the
+owning API issues. A hint names a resource and nothing else; the app decides which of its queries that makes stale
+and refetches, and keeps its poll, because a dropped socket says so only on its next reconnect.
+
+```ts
+useEffect(() => {
+    if (branchId === undefined || env.realtimeUrl === undefined) return undefined;
+
+    const { close } = openRealtimeSubscription({
+        url: env.realtimeUrl,
+        readAccessToken: () => tokenStore.getAccessToken() ?? null,
+        refreshSession,
+        requestGrant: () => doorApi.realtimeGrant(branchId),
+        onResourceUpdated: (message) => {
+            if (message.resourceType === RealtimeResourceType.GYM_BRANCH && message.resourceId === branchId) {
+                void queryClient.invalidateQueries({ queryKey: [DOOR_KEY] });
+            }
+        },
+        onLiveChange: setIsLive,
+    });
+    return close;
+}, [branchId, queryClient]);
+```
+
+- **`refreshSession` is the app's one function** from `createSessionRefresh`, given the token the gateway refused. The
+  gateway authenticates once, at the handshake, and a refusal is final: without this a tab opened with an expired
+  token connected, was refused and stayed silent while it was open. After three refusals in a row it gives up until
+  the page reloads.
+- **A grant is asked for on every `ready`**, because a reconnect has no rooms and a grant may have expired offline.
+  A refused grant is swallowed: the poll is still running.
+- **Nothing is reported after `close`**, so the effect's cleanup is the only teardown an app writes.
+- `openRealtimeSocket` is the socket alone, for a screen that subscribes to several rooms itself.
+
+An app's hook spec mocks `@iveri/react-kit/realtime` and passes `connect` through to a fake socket; mocking
+`socket.io-client` does not reach a module inside `node_modules`.
+
 ## Verifying a release
 
 `pnpm build` checks `styles/tokens.css` against `@iveri/tokens`, then `scripts/verify-package.mjs`
-loads `dist/index.js` under **Node**, imported and required, rather than under a bundler; checks
+loads `dist/index.js` under **Node**, imported and required, rather than under a bundler; walks the root's module
+graph and fails if it imports an optional peer at any depth (the peers are installed here, so loading alone cannot
+show it); checks
 each path in `exports` exists and is covered by `files`; resolves every font the theme imports;
 and confirms the stylesheet the theme imports is published.
 

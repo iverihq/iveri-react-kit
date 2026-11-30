@@ -17,5 +17,5 @@
   // Only `src` is emitted. The specs, the test setup, the gallery and the configs are type-checked
   // by `tsconfig.json` and never shipped.
   "include": ["src/**/*"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/test-setup.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/*.spec-support.ts", "src/test-setup.ts"]
 }

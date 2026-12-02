@@ -185,7 +185,7 @@ checkbox so the base layer is proved rather than assumed.
 ```text
 Avatar  Badge  Button  CheckboxField  EmptyState  Field  PageHeader  Panel  SegmentedControl
 SelectField  Skeleton  SkeletonText  Spinner  StatCard  Table  TextAreaField  TextField
-SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm
+SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm  DeleteAccountForm
 initialsOf  cn  FOCUS_RING
 ```
 
@@ -213,6 +213,20 @@ then says the same sentence whatever the account, because `POST /auth/password-r
 that differ or one under `PASSWORD_MIN_LENGTH` before sending, and ends on "every session has ended". Both are
 presentational: the app sends the two requests with its own identity client. Strings are `web-shell`'s
 `shell.password-reset.*`, so an app re-pulls that namespace when it adopts them.
+
+### Delete my account (0.32.0)
+
+`DeleteAccountForm` is the account page's way out for a person who registered themselves. Closed, it is one sentence
+and a "Delete my account" button; open, it says the deletion is permanent, shows the app's `keptNotice` (one sentence on
+what the business keeps: the shop's orders, a clinic's records), and asks for the password. The app's `onDelete`
+sends identity's `DELETE /auth/me` with `{ password }` and answers a `DeleteAccountOutcome`: 204 is `deleted`, a 403's
+`details.reason` is `password-incorrect` or `not-self-registered`, 429 is `rate-limited`, anything else `failed`;
+`deleteAccountOutcomeOf(error)` reads that from whatever the app's client threw, so `onDelete` is a `try` around the
+request. A
+wrong password keeps the form open with the field emptied and focused; `not-self-registered` says the company removes
+the account and asks for nothing more. On `deleted` the app ends the session, clears what it keeps in the browser and
+leaves the page. Escape and Cancel close it and forget the password. Strings are `web-shell`'s
+`shell.delete-account.*`.
 
 ## Money and usage figures (0.29.0)
 

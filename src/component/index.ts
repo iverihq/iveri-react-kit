@@ -2,6 +2,7 @@ export * from './Avatar.js';
 export * from './Badge.js';
 export * from './initials.js';
 export * from './Button.js';
+export * from './DeleteAccountForm.js';
 export * from './EmptyState.js';
 export * from './Field.js';
 export * from './PageHeader.js';

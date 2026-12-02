@@ -245,3 +245,20 @@ social-web's spec caught (its `shadow-soft` and `sun-soft` read as unknown). The
   table of whole class names, as `Badge` does.
 - The spec compiles what it accepts and reports with Tailwind, so the list and Tailwind cannot disagree unnoticed, and
   runs the check over the kit's own components.
+
+## `DeleteAccountForm`: identity's `DELETE /auth/me` for every self-registration site (2026-12-02)
+
+Four websites (commerce, restaurant, gym, clinic) and later others offer "Delete my account" against the same identity
+route, with the same three refusals, so the form is here beside the password-reset forms and in their style:
+presentational, the app sends the request, strings in `web-shell` (`shell.delete-account.*`).
+
+- **The app supplies `keptNotice`**, one sentence on what the business keeps. Identity erases the person; it does not
+  delete a shop's orders or a clinic's records, and a form that only said "everything is deleted" would be untrue.
+- **Closed by default.** The page shows one sentence and a button; the password is asked only once somebody chose to
+  delete, and Cancel or Escape forgets it.
+- **A wrong password keeps the form open**, field emptied and focused. Identity answers it with a 403, never a 401, so a
+  client's refresh-and-sign-out never fires on it; `onDelete` must map it, not throw.
+- **`not-self-registered` asks for no password again**: it is a staff or owner account, the company removes it, and a
+  second try cannot change that.
+- **No modal.** The kit has no dialog primitive, and an inline block on an account page is reachable at 375 px with
+  nothing to trap focus. Not in the gallery, like the reset forms: it renders only inside a `LocaleProvider`.

@@ -128,6 +128,46 @@ describe('openRealtimeSocket', () => {
         expect(socket.connect).toHaveBeenCalledTimes(MAX_CONSECUTIVE_REFUSALS + 1);
     });
 
+    it("waits for a token read that answers later, as a phone app's store does", async () => {
+        let created: FakeSocket | null = null;
+        openRealtimeSocket({
+            url: 'http://realtime.test',
+            readAccessToken: () => Promise.resolve('from-the-store'),
+            refreshSession: () => Promise.resolve(true),
+            connect: (url, options) => {
+                created = new FakeSocket(url, options as ConstructorParameters<typeof FakeSocket>[1]);
+                return created.asSocket();
+            },
+        });
+
+        if (created === null) throw new Error('No socket was opened');
+        const { data } = await (created as FakeSocket).handshakeData();
+        expect(data.token).toBe('from-the-store');
+    });
+
+    it('presents no token when reading one fails, and refreshes with nothing to name as refused', async () => {
+        let created: FakeSocket | null = null;
+        const refreshSession = vi.fn(() => Promise.resolve(false));
+        openRealtimeSocket({
+            url: 'http://realtime.test',
+            readAccessToken: () => Promise.reject(new Error('Secure store is unavailable')),
+            refreshSession,
+            connect: (url, options) => {
+                created = new FakeSocket(url, options as ConstructorParameters<typeof FakeSocket>[1]);
+                return created.asSocket();
+            },
+        });
+
+        if (created === null) throw new Error('No socket was opened');
+        const socket = created as FakeSocket;
+        await expect(socket.handshakeToken()).resolves.toBe('');
+
+        refuseHandshake(socket);
+        await settle();
+
+        expect(refreshSession).toHaveBeenCalledWith(null);
+    });
+
     it('ignores an error that is not about the token', async () => {
         const { socket, refreshSession } = open();
 

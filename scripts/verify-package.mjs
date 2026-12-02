@@ -64,27 +64,53 @@ const optionalPeers = Object.entries(manifest.peerDependenciesMeta ?? {})
     .filter(([, meta]) => meta.optional === true)
     .map(([name]) => name);
 const specifierPattern = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/gu;
-const visited = new Set();
-const pending = [resolve('dist/index.js')];
 
-while (pending.length > 0) {
-    const file = pending.pop();
-    if (visited.has(file) || !existsSync(file)) continue;
-    visited.add(file);
+/** Every bare import an entry point reaches at any depth, with the first file that makes it. */
+function bareImports(entry) {
+    const found = new Map();
+    const visited = new Set();
+    const pending = [resolve(entry)];
 
-    for (const [, specifier] of readFileSync(file, 'utf8').matchAll(specifierPattern)) {
-        if (specifier.startsWith('.')) {
-            pending.push(resolve(dirname(file), specifier));
-            continue;
-        }
-        const peer = optionalPeers.find((name) => specifier === name || specifier.startsWith(`${name}/`));
-        if (peer !== undefined) {
-            const relative = file.slice(resolve('.').length + 1);
-            failures.push(`${relative} imports ${specifier}; the root must not reach the optional peer ${peer}`);
+    while (pending.length > 0) {
+        const file = pending.pop();
+        if (visited.has(file) || !existsSync(file)) continue;
+        visited.add(file);
+
+        for (const [, specifier] of readFileSync(file, 'utf8').matchAll(specifierPattern)) {
+            if (specifier.startsWith('.')) pending.push(resolve(dirname(file), specifier));
+            else if (!found.has(specifier)) found.set(specifier, file.slice(resolve('.').length + 1));
         }
     }
+    return { found, moduleCount: visited.size };
 }
-console.log(`@iveri/react-kit: the root's ${visited.size} modules reach no optional peer`);
+
+const packageOf = (specifier) =>
+    specifier
+        .split('/')
+        .slice(0, specifier.startsWith('@') ? 2 : 1)
+        .join('/');
+
+const root = bareImports('dist/index.js');
+for (const [specifier, file] of root.found) {
+    const peer = optionalPeers.find((name) => packageOf(specifier) === name);
+    if (peer !== undefined) {
+        failures.push(`${file} imports ${specifier}; the root must not reach the optional peer ${peer}`);
+    }
+}
+console.log(`@iveri/react-kit: the root's ${root.moduleCount} modules reach no optional peer`);
+
+/**
+ * `/realtime` is the one entry point a React Native app takes, and such an app has no `react-dom`: so it may reach
+ * its own two peers and nothing else, React included. A phone app's Metro bundle is where an extra import would fail.
+ */
+const REALTIME_PEERS = ['@iveri/contracts', 'socket.io-client'];
+const realtime = bareImports('dist/realtime/index.js');
+for (const [specifier, file] of realtime.found) {
+    if (!REALTIME_PEERS.includes(packageOf(specifier))) {
+        failures.push(`${file} imports ${specifier}; /realtime may reach only ${REALTIME_PEERS.join(' and ')}`);
+    }
+}
+console.log(`@iveri/react-kit: /realtime's ${realtime.moduleCount} modules reach only ${REALTIME_PEERS.join(' and ')}`);
 
 /**
  * Everything the theme imports has to reach a consumer: a font package as a real dependency, a

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '../i18n/LocaleProvider.js';
 
-import { DeleteAccountForm, type DeleteAccountOutcome } from './DeleteAccountForm.js';
+import { deleteAccountOutcomeOf, type DeleteAccountOutcome } from './delete-account-outcome.js';
+import { DeleteAccountForm } from './DeleteAccountForm.js';
 
 // An empty catalogue renders every key as itself, which is what these assertions read.
 const CATALOG = {
@@ -133,5 +134,21 @@ describe('DeleteAccountForm', () => {
         expect(screen.getByLabelText<HTMLInputElement>('shell.delete-account.password').value).toBe('');
         fireEvent.keyDown(screen.getByLabelText('shell.delete-account.password'), { key: 'Escape' });
         expect(screen.queryByLabelText('shell.delete-account.password')).toBeNull();
+    });
+});
+
+describe('deleteAccountOutcomeOf', () => {
+    it.each([
+        [{ status: 403, details: { reason: 'password-incorrect' } }, 'password-incorrect'],
+        [{ status: 403, details: { reason: 'not-self-registered' } }, 'not-self-registered'],
+        [{ status: 429, details: null }, 'rate-limited'],
+        [{ status: 403, details: { reason: 'licence-inactive' } }, 'failed'],
+        [{ status: 403, details: null }, 'failed'],
+        [{ status: 401 }, 'failed'],
+        [{ status: 0 }, 'failed'],
+        [new Error('offline'), 'failed'],
+        [null, 'failed'],
+    ] as const)('reads %o as %s', (error, outcome) => {
+        expect(deleteAccountOutcomeOf(error)).toBe(outcome);
     });
 });

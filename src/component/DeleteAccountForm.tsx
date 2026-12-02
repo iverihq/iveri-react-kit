@@ -3,14 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { Button } from './Button.js';
+import type { DeleteAccountOutcome } from './delete-account-outcome.js';
 import { TextField } from './Field.js';
-
-/**
- * What a deletion request came to. The app maps identity's `DELETE /auth/me` onto these: 204 is `deleted`, a 403 with
- * `details.reason` `password-incorrect` or `not-self-registered` is that reason, 429 is `rate-limited`, anything else
- * (a network failure, a 5xx) is `failed`.
- */
-export type DeleteAccountOutcome = 'deleted' | 'password-incorrect' | 'not-self-registered' | 'rate-limited' | 'failed';
 
 interface DeleteAccountFormProps {
     /**

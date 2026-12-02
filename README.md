@@ -220,7 +220,9 @@ presentational: the app sends the two requests with its own identity client. Str
 and a "Delete my account" button; open, it says the deletion is permanent, shows the app's `keptNotice` (one sentence on
 what the business keeps: the shop's orders, a clinic's records), and asks for the password. The app's `onDelete`
 sends identity's `DELETE /auth/me` with `{ password }` and answers a `DeleteAccountOutcome`: 204 is `deleted`, a 403's
-`details.reason` is `password-incorrect` or `not-self-registered`, 429 is `rate-limited`, anything else `failed`. A
+`details.reason` is `password-incorrect` or `not-self-registered`, 429 is `rate-limited`, anything else `failed`;
+`deleteAccountOutcomeOf(error)` reads that from whatever the app's client threw, so `onDelete` is a `try` around the
+request. A
 wrong password keeps the form open with the field emptied and focused; `not-self-registered` says the company removes
 the account and asks for nothing more. On `deleted` the app ends the session, clears what it keeps in the browser and
 leaves the page. Escape and Cancel close it and forget the password. Strings are `web-shell`'s

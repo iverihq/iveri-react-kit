@@ -85,6 +85,9 @@
     "maplibre-gl": {
       "optional": true
     },
+    "react-dom": {
+      "optional": true
+    },
     "react-router": {
       "optional": true
     },

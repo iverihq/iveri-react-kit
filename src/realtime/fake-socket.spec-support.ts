@@ -35,6 +35,16 @@ export class FakeSocket {
         });
     }
 
+    /**
+     * What the next handshake would send, unflattened: a token that is itself a promise stays visible here, where
+     * `handshakeToken` would quietly await it.
+     */
+    handshakeData(): Promise<{ data: Record<string, unknown> }> {
+        return new Promise((resolve) => {
+            this.auth((data) => resolve({ data }));
+        });
+    }
+
     /** Delivers something from the gateway to every listener for it. */
     receive(event: string, ...args: unknown[]): void {
         for (const listener of this.listeners.get(event) ?? []) listener(...args);

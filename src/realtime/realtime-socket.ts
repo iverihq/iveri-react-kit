@@ -7,7 +7,11 @@ export const MAX_CONSECUTIVE_REFUSALS = 3;
 export interface RealtimeSocketOptions {
     /** The gateway's origin; the socket joins its `/realtime` namespace. */
     url: string;
-    readAccessToken: () => string | null;
+    /**
+     * Asked before every handshake. A phone app keeps its tokens behind an asynchronous store and may refresh first
+     * when it holds none usable, as on a cold start, so a promise is accepted too; a read that fails presents no token.
+     */
+    readAccessToken: () => string | null | Promise<string | null>;
     /**
      * The app's one session refresh, given the token the gateway refused. Resolves whether a retry is worth
      * making, exactly like the HTTP clients' 401 path, so the socket never rotates a refresh token of its own.
@@ -43,7 +47,9 @@ export function openRealtimeSocket(options: RealtimeSocketOptions): RealtimeConn
         auth: (callback: (data: Record<string, unknown>) => void) => {
             void (async (): Promise<void> => {
                 if (pendingRefresh !== null) await pendingRefresh;
-                presentedToken = options.readAccessToken();
+                presentedToken = await Promise.resolve()
+                    .then(() => options.readAccessToken())
+                    .catch(() => null);
                 callback({ token: presentedToken ?? '' });
             })();
         },

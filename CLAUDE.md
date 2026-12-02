@@ -57,6 +57,21 @@ entry point alone.
 - **An app's spec cannot mock `socket.io-client` through the kit**: Vitest leaves `node_modules` external, so the kit's
   import is not intercepted. Mock `@iveri/react-kit/realtime` and pass `connect`.
 
+## `/realtime` is for phone apps too (2026-12-02)
+
+delivery-app, gym-app, restaurant-app and taxi-app kept their own sockets because this package declared `react-dom` a
+required peer. Nothing here imports `react-dom` (the root included), so it is an **optional** peer now, and
+`verify-package.mjs` walks `/realtime`'s module graph and fails if it reaches anything but `@iveri/contracts` and
+`socket.io-client`: React Native's Metro bundle is where a stray `react` or `react-dom` import would fail, and nothing
+in this repo would otherwise show it. Proven by appending `import 'react'` to `dist/realtime/index.js`. **Should a root
+component ever import `react-dom` (a portal), it becomes a required peer again**: the root walk refuses an optional one.
+
+- **`readAccessToken` may return a promise.** gym-app reads its token from an asynchronous store and refreshes first on
+  a cold start; three of the four apps had no refusal handling at all and simply went deaf on a stale token.
+- **Metro resolves `{ types, default }`** like `@iveri/contracts`'s subpaths, which these apps already import.
+- **What stays in each app** is the `AppState` handling: close the subscription on background, open a new one on
+  foreground. It needs `react-native`, which this package must never import.
+
 ## `@iveri/tokens` is a **build-time** dependency since 0.9.0 (2026-11-06)
 
 Until 0.8.0 it was a runtime dependency, because `tailwind-preset.cjs` required it when a

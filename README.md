@@ -12,7 +12,8 @@ The Iveri design foundation and the shared React primitives every panel is built
                             product backoffice. `@iveri/contracts` is an optional peer
 @iveri/react-kit/realtime   openRealtimeSocket and openRealtimeSubscription, a socket to the
                             realtime gateway that survives a stale token. `socket.io-client`
-                            and `@iveri/contracts` are optional peers
+                            and `@iveri/contracts` are optional peers. It reaches nothing else,
+                            React included, so a React Native app takes it too
 @iveri/react-kit/theme-check
                             findUnknownThemeClasses, for an app's spec: the colour and
                             type-size classes its source names that the theme does not define
@@ -23,7 +24,8 @@ The Iveri design foundation and the shared React primitives every panel is built
 It depends on `@iveri/contracts` only as an **optional peer**, reached from `/licence` and `/realtime` alone, so
 the root never needs it and a consumer's own copy is the only one installed — see `CLAUDE.md` —
 and on `@iveri/nest-sdk` never. Its only runtime dependencies are the three
-self-hosted font packages the theme imports and `intl-messageformat`. React 19 is the peer.
+self-hosted font packages the theme imports and `intl-messageformat`. React 19 is the peer; `react-dom` is an
+optional one, because no module here imports it and a phone app installs the kit for `/realtime` alone.
 
 ## Checking an app uses only the theme's colours
 
@@ -298,6 +300,10 @@ useEffect(() => {
   A refused grant is swallowed: the poll is still running.
 - **Nothing is reported after `close`**, so the effect's cleanup is the only teardown an app writes.
 - `openRealtimeSocket` is the socket alone, for a screen that subscribes to several rooms itself.
+- **`readAccessToken` may return a promise.** A phone app keeps its tokens behind an asynchronous store and refreshes
+  first when it holds none usable; a read that rejects presents no token, and the gateway's refusal then refreshes.
+- **A React Native app opens and closes it itself on `AppState`**: iOS suspends a backgrounded app's sockets without
+  telling JavaScript, so the app closes the subscription on background and opens a new one on foreground.
 
 An app's hook spec mocks `@iveri/react-kit/realtime` and passes `connect` through to a fake socket; mocking
 `socket.io-client` does not reach a module inside `node_modules`.
@@ -306,7 +312,8 @@ An app's hook spec mocks `@iveri/react-kit/realtime` and passes `connect` throug
 
 `pnpm build` checks `styles/tokens.css` against `@iveri/tokens`, then `scripts/verify-package.mjs`
 loads `dist/index.js` under **Node**, imported and required, rather than under a bundler; walks the root's module
-graph and fails if it imports an optional peer at any depth (the peers are installed here, so loading alone cannot
+graph and fails if it imports an optional peer at any depth; walks `/realtime`'s and fails if it reaches anything
+but `@iveri/contracts` and `socket.io-client` (the peers are installed here, so loading alone cannot
 show it); checks
 each path in `exports` exists and is covered by `files`; resolves every font the theme imports;
 and confirms the stylesheet the theme imports is published.

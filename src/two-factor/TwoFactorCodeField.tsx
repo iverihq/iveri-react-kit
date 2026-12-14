@@ -14,7 +14,12 @@ interface TwoFactorCodeFieldProps {
     onChange: (code: string) => void;
     hint?: string;
     error?: string;
-    disabled?: boolean;
+    /**
+     * While the code is being checked: read-only, never disabled. A disabled field drops focus and cannot take it back
+     * until it is enabled again, so after a wrong code the person would have to click back into it; a read-only one
+     * keeps the cursor where the next code goes.
+     */
+    isSending?: boolean;
 }
 
 /**
@@ -23,7 +28,7 @@ interface TwoFactorCodeFieldProps {
  * keyboard and is set large and spaced in the monospaced face, so a misread digit is easy to spot.
  */
 export const TwoFactorCodeField = forwardRef<HTMLInputElement, TwoFactorCodeFieldProps>(function TwoFactorCodeField(
-    { label, method, value, onChange, hint, error, disabled },
+    { label, method, value, onChange, hint, error, isSending = false },
     ref,
 ) {
     const controlId = useId();
@@ -49,14 +54,15 @@ export const TwoFactorCodeField = forwardRef<HTMLInputElement, TwoFactorCodeFiel
                 spellCheck={false}
                 maxLength={isDigits ? TWO_FACTOR_CODE_LENGTH + 4 : 64}
                 value={value}
-                disabled={disabled}
+                readOnly={isSending}
+                aria-busy={isSending || undefined}
                 aria-invalid={hasError}
                 aria-describedby={hasError || hint !== undefined ? descriptionId : undefined}
                 onChange={(event) => onChange(normalizeTwoFactorCode(event.target.value, method))}
                 className={cn(
                     'min-h-12 w-full rounded-control border bg-surface px-3 py-2 font-mono text-ink',
                     'shadow-[inset_0_1px_2px_rgb(17_23_41_/_0.04)] transition-[border-color,box-shadow] duration-fast ease-standard',
-                    'hover:border-line-strong focus:border-accent disabled:cursor-not-allowed disabled:bg-raised disabled:opacity-70',
+                    'hover:border-line-strong focus:border-accent read-only:bg-raised read-only:text-muted',
                     isDigits ? 'text-center text-h2 tracking-[0.5em] tabular-nums' : 'text-body',
                     hasError ? 'border-critical' : 'border-line',
                     FOCUS_RING,

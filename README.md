@@ -252,9 +252,16 @@ password, so sign-in is no oracle for which workspaces exist.
 ```tsx
 } catch (error: unknown) {
     const refusal = signInRefusalOf(error);
-    setSubmitError(refusal ? t(SIGN_IN_REFUSAL_KEY[refusal]) : apiErrorText(error, t, { fallbackKey: 'auth.error.failed' }));
+    setSubmitError(
+        refusal
+            ? t(signInRefusalKey(refusal, { isWorkspaceShown: true }))
+            : apiErrorText(error, t, { fallbackKey: 'auth.error.failed' }),
+    );
 }
 ```
+
+`signInRefusalKey(refusal, { isWorkspaceShown })` picks the sentence: a form with no workspace field (a site signing
+into one fixed workspace) gets `credentials-incorrect-email-only`, which names only the email and password.
 
 **`SessionUnavailable`** is what a session provider shows when "who is signed in" failed because sign-in could not be
 reached (`isSignInUnavailable(error)`), **instead of the sign-in page**: a BFF keeps the session through an identity

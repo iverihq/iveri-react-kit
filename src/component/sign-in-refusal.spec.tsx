@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../i18n/LocaleProvider.js';
 
 import { SessionUnavailable } from './SessionUnavailable.js';
-import { isSignInUnavailable, SIGN_IN_REFUSAL_KEY, signInRefusalOf } from './sign-in-refusal.js';
+import { isSignInUnavailable, SIGN_IN_REFUSAL_KEY, signInRefusalKey, signInRefusalOf } from './sign-in-refusal.js';
 
 const CATALOG = {
     generatedAt: '2026-12-14T00:00:00.000Z',
@@ -63,6 +63,16 @@ describe('signInRefusalOf', () => {
     it('does not read a 401 or a refusal as sign-in being unreachable', () => {
         expect(isSignInUnavailable(refused(401))).toBe(false);
         expect(isSignInUnavailable(refused(429))).toBe(false);
+    });
+
+    it('names no workspace on a form that shows none, and changes nothing else', () => {
+        expect(signInRefusalKey('credentials-incorrect', { isWorkspaceShown: false })).toBe(
+            'shell.sign-in.refusal.credentials-incorrect-email-only',
+        );
+        expect(signInRefusalKey('credentials-incorrect', { isWorkspaceShown: true })).toBe(
+            SIGN_IN_REFUSAL_KEY['credentials-incorrect'],
+        );
+        expect(signInRefusalKey('rate-limited', { isWorkspaceShown: false })).toBe(SIGN_IN_REFUSAL_KEY['rate-limited']);
     });
 
     it('has a web-shell sentence for every refusal', () => {

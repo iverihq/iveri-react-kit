@@ -24,6 +24,17 @@ export const SIGN_IN_REFUSAL_KEY: Readonly<Record<SignInRefusal, string>> = {
 };
 
 /**
+ * The `web-shell` sentence for a refusal on a form that shows no workspace field (a site that signs into one fixed
+ * workspace: Baasi, a shop, a clinic). Only wrong credentials differ: the plain sentence names a workspace the page
+ * never asked for. Mirrors `PasswordResetRequestForm`'s `intro-email-only`.
+ */
+export function signInRefusalKey(refusal: SignInRefusal, options: { isWorkspaceShown: boolean }): string {
+    return refusal === 'credentials-incorrect' && !options.isWorkspaceShown
+        ? 'shell.sign-in.refusal.credentials-incorrect-email-only'
+        : SIGN_IN_REFUSAL_KEY[refusal];
+}
+
+/**
  * The `IdentityRefusal` values a sign-in can carry in `details.reason`, written out because this entry point must not
  * import `@iveri/contracts` (see the repo guide), as `deleteAccountOutcomeOf` does.
  */

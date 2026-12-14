@@ -29,6 +29,13 @@ describe('signInRefusalOf', () => {
         expect(signInRefusalOf(error)).toBe(expected);
     });
 
+    it('reads a reason an app lifted out of details onto its error', () => {
+        expect(signInRefusalOf({ status: 403, reason: 'workspace-inactive', details: null })).toBe(
+            'workspace-inactive',
+        );
+        expect(signInRefusalOf({ status: 403, reason: null })).toBeNull();
+    });
+
     it('reads a bare 401 as wrong credentials, as an identity older than the reasons sends it', () => {
         expect(signInRefusalOf(refused(401))).toBe('credentials-incorrect');
     });

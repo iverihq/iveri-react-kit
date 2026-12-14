@@ -34,7 +34,7 @@ const UNAVAILABLE_STATUSES: ReadonlySet<number> = new Set([0, 502, 503, 504]);
 
 /**
  * Reads what a sign-in request threw into a {@link SignInRefusal}, from any app's client error: a numeric `status`
- * and, where there is one, `details.reason`. Null for anything else (a 400 the form should have caught, a 500), which
+ * and, where there is one, `details.reason` (or the error's own `reason`). Null for anything else (a 400 the form should have caught, a 500), which
  * the app says in its own fallback.
  *
  * A 401 is `credentials-incorrect` whether or not it names a reason: on a sign-in, an identity older than the reasons
@@ -74,12 +74,21 @@ export function isSignInUnavailable(error: unknown): boolean {
     return signInRefusalOf(error) === 'unavailable';
 }
 
+/**
+ * The refusal's reason: `details.reason`, where most apps' `ApiError` keeps the service's details, or a string
+ * `reason` of its own, which the Baasi and Ezo apps lift out of them.
+ */
 function reasonOf(error: object): string | null {
-    if (!('details' in error) || typeof error.details !== 'object' || error.details === null) {
-        return null;
+    if (
+        'details' in error &&
+        typeof error.details === 'object' &&
+        error.details !== null &&
+        'reason' in error.details
+    ) {
+        const nested = error.details.reason;
+
+        if (typeof nested === 'string') return nested;
     }
 
-    const reason = 'reason' in error.details ? error.details.reason : undefined;
-
-    return typeof reason === 'string' ? reason : null;
+    return 'reason' in error && typeof error.reason === 'string' ? error.reason : null;
 }

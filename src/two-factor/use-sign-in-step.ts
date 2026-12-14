@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { signInStepOf, type SignInStep, type TwoFactorEnrollmentAnswer } from './sign-in-step.js';
-import type { TwoFactorChallenge } from './two-factor.type.js';
+import { signInStepOf, type SignInAnswer, type SignInStep } from './sign-in-step.js';
 
 type PendingStep = Exclude<SignInStep<never>, { kind: 'signed-in' }>;
 
@@ -20,31 +19,24 @@ const HEADING_KEY: Readonly<Record<PendingStep['kind'], string>> = {
 export function useSignInStep<TPrincipal extends object>(): {
     pending: PendingStep | null;
     headingKey: string | null;
-    take: (
-        answer: TPrincipal | { twoFactor: TwoFactorChallenge } | { twoFactorEnrollment: TwoFactorEnrollmentAnswer },
-    ) => TPrincipal | null;
+    take: (answer: SignInAnswer<TPrincipal>) => TPrincipal | null;
     restart: () => void;
 } {
     const [pending, setPending] = useState<PendingStep | null>(null);
 
-    const take = useCallback(
-        (
-            answer: TPrincipal | { twoFactor: TwoFactorChallenge } | { twoFactorEnrollment: TwoFactorEnrollmentAnswer },
-        ): TPrincipal | null => {
-            const step = signInStepOf<TPrincipal>(answer);
+    const take = useCallback((answer: SignInAnswer<TPrincipal>): TPrincipal | null => {
+        const step = signInStepOf<TPrincipal>(answer);
 
-            if (step.kind === 'signed-in') {
-                setPending(null);
+        if (step.kind === 'signed-in') {
+            setPending(null);
 
-                return step.principal;
-            }
+            return step.principal;
+        }
 
-            setPending(step);
+        setPending(step);
 
-            return null;
-        },
-        [],
-    );
+        return null;
+    }, []);
 
     const restart = useCallback((): void => setPending(null), []);
 

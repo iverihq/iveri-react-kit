@@ -19,12 +19,17 @@ export interface TwoFactorEnrollmentAnswer {
 }
 
 /**
+ * What a BFF's `POST /session/sign-in` answers (and accepting an invitation, or registering): the principal when the
+ * password was enough, else the step still missing. A principal never has the `twoFactor` or `twoFactorEnrollment` key.
+ */
+export type SignInAnswer<TPrincipal> =
+    TPrincipal | { twoFactor: TwoFactorChallenge } | { twoFactorEnrollment: TwoFactorEnrollmentAnswer };
+
+/**
  * Reads a sign-in answer into a {@link SignInStep}. A BFF answers the principal when nothing more is due, and an object
  * carrying `twoFactor` or `twoFactorEnrollment` when it is.
  */
-export function signInStepOf<TPrincipal extends object>(
-    answer: TPrincipal | { twoFactor: TwoFactorChallenge } | { twoFactorEnrollment: TwoFactorEnrollmentAnswer },
-): SignInStep<TPrincipal> {
+export function signInStepOf<TPrincipal extends object>(answer: SignInAnswer<TPrincipal>): SignInStep<TPrincipal> {
     if ('twoFactor' in answer && isChallenge(answer.twoFactor)) {
         return { kind: 'two-factor', challenge: answer.twoFactor };
     }

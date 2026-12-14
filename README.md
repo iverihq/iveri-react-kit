@@ -230,6 +230,37 @@ the account and asks for nothing more. On `deleted` the app ends the session, cl
 leaves the page. Escape and Cancel close it and forget the password. Strings are `web-shell`'s
 `shell.delete-account.*`.
 
+### A refused sign-in, in the reader's language (2026-12-14)
+
+Every web app's sign-in form rendered identity's English (`Email or password is incorrect`) because its client passed a
+service's message through verbatim. `signInRefusalOf(error)` reads what the app's client threw (a numeric `status`,
+and `details.reason`) into a `SignInRefusal`, and `SIGN_IN_REFUSAL_KEY` names its `web-shell` sentence
+(`shell.sign-in.refusal.*`):
+
+| Refusal                 | From                                                 |
+| ----------------------- | ---------------------------------------------------- |
+| `credentials-incorrect` | `details.reason` `credentials-incorrect`, or any 401 |
+| `workspace-inactive`    | `details.reason` `workspace-inactive` (403)          |
+| `account-inactive`      | `details.reason` `account-inactive` (403)            |
+| `rate-limited`          | 429                                                  |
+| `unavailable`           | 502, 503, 504, or status 0 (nothing answered)        |
+
+Anything else (a 400, a 500, a 403 naming no reason, which may be the BFF's CSRF refusal) is null, and the app says it
+in its own fallback. An unknown workspace is `credentials-incorrect` on purpose: identity answers it exactly as a wrong
+password, so sign-in is no oracle for which workspaces exist.
+
+```tsx
+} catch (error: unknown) {
+    const refusal = signInRefusalOf(error);
+    setSubmitError(refusal ? t(SIGN_IN_REFUSAL_KEY[refusal]) : apiErrorText(error, t, { fallbackKey: 'auth.error.failed' }));
+}
+```
+
+**`SessionUnavailable`** is what a session provider shows when "who is signed in" failed because sign-in could not be
+reached (`isSignInUnavailable(error)`), **instead of the sign-in page**: a BFF keeps the session through an identity
+outage and answers 503 only when identity alone could renew it, so the person is very likely still signed in. It says
+so and offers Try again (`onRetry`, the provider's own `me` request). Strings are `shell.session.unavailable.*`.
+
 ## Money and usage figures (0.29.0)
 
 ```text

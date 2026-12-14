@@ -13,6 +13,8 @@ export * from './PasswordResetConfirmForm.js';
 export * from './PasswordResetRequestForm.js';
 export * from './SearchField.js';
 export * from './SegmentedControl.js';
+export * from './SessionUnavailable.js';
+export * from './sign-in-refusal.js';
 export * from './SignInLayout.js';
 export * from './Skeleton.js';
 export * from './Spinner.js';

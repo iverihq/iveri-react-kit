@@ -277,3 +277,17 @@ presentational, the app sends the request, strings in `web-shell` (`shell.delete
   second try cannot change that.
 - **No modal.** The kit has no dialog primitive, and an inline block on an account page is reachable at 375 px with
   nothing to trap focus. Not in the gallery, like the reset forms: it renders only inside a `LocaleProvider`.
+
+## A refused sign-in is mapped here, not rendered from identity's English (2026-12-14)
+
+The kit has no sign-in form (each app wires its own to its BFF), so the shared layer is a function and a screen:
+`signInRefusalOf` turns any app client's error into a `SignInRefusal` with a `web-shell` sentence, and
+`SessionUnavailable` replaces the sign-in page when "who is signed in" failed for want of identity. The reasons are
+`IdentityRefusal` values written out, like `deleteAccountOutcomeOf`, so the root still imports no contract.
+
+- **A bare 401 is wrong credentials**: an identity older than the reasons answers every wrong combination with one, and
+  on a sign-in route nothing else answers 401.
+- **A 403 without a named reason is left to the app**: the BFF's CSRF guard answers 403 too, and calling that "your
+  account is suspended" would be a lie.
+- **An app still adds one line to its sign-in catch and one branch to its session provider.** Each app's client and
+  provider are its own; nothing here can reach into them.

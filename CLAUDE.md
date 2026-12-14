@@ -291,3 +291,24 @@ The kit has no sign-in form (each app wires its own to its BFF), so the shared l
   account is suspended" would be a lie.
 - **An app still adds one line to its sign-in catch and one branch to its session provider.** Each app's client and
   provider are its own; nothing here can reach into them.
+
+## Two-step verification lives here, presentational (2026-12-14)
+
+`src/two-factor/`: the sign-in second step (`TwoFactorSignInStep`, `useSignInStep`, `TwoFactorChallengeForm`), the setup a
+workspace requires before its app opens (`TwoFactorEnrollment`) and the account page's `TwoFactorSettings`, for every web
+client behind a `@iveri/nest-sdk/bff` BFF. Each takes the app's calls as functions and words what they throw.
+
+- **Structural types, no contract import.** `TwoFactorChallenge` and friends mirror `@iveri/contracts/identity` 0.196 field
+  for field; identity's `details.reason` values are written out in `two-factor-refusal.ts`, as `sign-in-refusal.ts` does.
+  A reason identity adds is a line there and a string in `web-shell`.
+- **The server's QR SVG is never `dangerouslySetInnerHTML`.** `qrCodeImageSource` makes it an image address, and refuses
+  anything that does not start as an SVG document. A spec asserts no `<svg>` from the server reaches the DOM.
+- **A bare 401 is not a wrong code.** Identity names `two-factor-code-incorrect`; a 401 without it is the BFF saying the
+  pending sign-in or the session is gone.
+- **Recovery codes appear only when the answer carries them** (identity sends them only with the first method), and the
+  screen that shows them cannot be left before "I have saved these codes".
+- **Six-digit codes go at the sixth digit.** A recovery code waits for the submit, since its length is not fixed.
+- **`src/**/*.spec-support.tsx` is excluded from the build** beside `.spec-support.ts`: the two-factor specs share a
+  `LocaleProvider` wrapper that renders JSX.
+- The preview's `two-factor-catalog.json` is a copy of the seeded `shell.two-factor.*` strings, for looking at the screens
+  without the localization service; it is not what an app reads.

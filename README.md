@@ -188,6 +188,8 @@ checkbox so the base layer is proved rather than assumed.
 Avatar  Badge  Button  CheckboxField  EmptyState  Field  PageHeader  Panel  SegmentedControl
 SelectField  Skeleton  SkeletonText  Spinner  StatCard  Table  TextAreaField  TextField
 SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm  DeleteAccountForm
+TwoFactorSignInStep  TwoFactorChallengeForm  TwoFactorEnrollment  TwoFactorSettings  TotpSetup
+RecoveryCodesList  TwoFactorCodeField
 initialsOf  cn  FOCUS_RING
 ```
 
@@ -267,6 +269,69 @@ into one fixed workspace) gets `credentials-incorrect-email-only`, which names o
 reached (`isSignInUnavailable(error)`), **instead of the sign-in page**: a BFF keeps the session through an identity
 outage and answers 503 only when identity alone could renew it, so the person is very likely still signed in. It says
 so and offers Try again (`onRetry`, the provider's own `me` request). Strings are `shell.session.unavailable.*`.
+
+### Two-step verification (2026-12-14)
+
+Every web client signs in through its BFF's `@iveri/nest-sdk/bff` routes, so the second step and the settings are the
+same screens everywhere, presentational like the reset forms: the app passes its client's calls, the kit words every
+refusal (`twoFactorRefusalOf`, `TWO_FACTOR_REFUSAL_KEY`) from `web-shell`'s `shell.two-factor.*`. The shapes
+(`TwoFactorChallenge`, `TwoFactorStatus`, `TwoFactorTotpSetup`) are written out structurally and match
+`@iveri/contracts/identity` 0.196, so the root still imports no contract.
+
+**The sign-in page.** `POST /session/sign-in` answers the principal, `{ twoFactor: { methods, expiresAt } }` or
+`{ twoFactorEnrollment: { expiresAt } }`. `useSignInStep` remembers which, and `TwoFactorSignInStep` replaces the
+password form:
+
+```tsx
+const steps = useSignInStep<Principal>();
+
+async function onSubmit(values: LoginFormValues): Promise<void> {
+    const principal = steps.take(await auth.signIn(values)); // the principal, or null while a step shows
+    if (principal !== null) await enter(principal);
+}
+
+<SignInLayout heading={t(steps.headingKey ?? 'auth.sign-in')} …>
+    {steps.pending === null ? (
+        <form>…</form>
+    ) : (
+        <TwoFactorSignInStep
+            step={steps.pending}
+            productName={t('auth.product')}
+            api={{
+                verify: (method, code) => bff.post('/session/sign-in/two-factor', { method, code }),
+                sendEmailCode: () => bff.post('/session/sign-in/two-factor/email-code'),
+                startEnrollment: () => bff.post('/session/sign-in/two-factor-enrollment/totp/setup', {}),
+                confirmEnrollment: (setupId, code) =>
+                    bff.post('/session/sign-in/two-factor-enrollment/totp/confirm', { setupId, code }),
+            }}
+            onSignedIn={(principal) => void enter(principal)}
+            onRestart={steps.restart}
+        />
+    )}
+</SignInLayout>;
+```
+
+- **One code field, not six boxes** (`autocomplete="one-time-code"`, numeric keyboard): it pastes and autofills whole.
+  A six-digit code is sent at the sixth digit; a recovery code on submit.
+- **A wrong code empties the field** and says the tries left (`details.attemptsLeft`); an expired sign-in (ten minutes,
+  also timed on the page) or the fifth wrong code shows only "Sign in again". A bare 401 is not a wrong code here.
+- **Email codes wait out the cool-down** (60 s, or the server's `retryAfterSeconds`); a method the server says this
+  sign-in cannot use leaves the screen.
+- **Enrollment asks no password** (it was typed a moment ago) and calls `onSignedIn` only after "I have saved these
+  codes", so the app does not open over codes shown once.
+
+**The account page.** `<TwoFactorSettings api={…} productName={…} />` is a whole `Panel`: it reads
+`GET /session/two-factor` itself and again after each change. Every change asks for the password; turning a method off
+and new recovery codes also ask for a code (from the app, email or a recovery code). `api.sendEmailCode` is optional:
+give it when the BFF relays `POST /auth/me/two-factor/email-code`, else a person with only email codes cannot confirm.
+
+- **The QR code is only ever an `<img>`** of a `data:image/svg+xml` address (`qrCodeImageSource`), never markup: an SVG
+  inserted as HTML runs its scripts. Anything not SVG is not shown; the secret is always there to type in.
+- **Recovery codes are shown once**, with Copy and Download (.txt, built in the page) and Done disabled until "I have
+  saved these codes". Turning on a second method answers no codes, and nothing is shown.
+- **The last method in a workspace that requires one** cannot be turned off (the button is disabled and says why).
+
+The preview draws both at `?two-factor` and `?two-factor=settings` in all three languages (`pnpm preview`).
 
 ## Money and usage figures (0.29.0)
 

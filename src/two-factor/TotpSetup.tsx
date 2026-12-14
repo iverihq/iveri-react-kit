@@ -343,7 +343,7 @@ function ScanStep({
                         method="totp"
                         value={code}
                         onChange={onCode}
-                        disabled={isBusy}
+                        isSending={isBusy}
                         error={errorKey === null ? undefined : t(errorKey)}
                     />
                 </li>

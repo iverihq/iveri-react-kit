@@ -307,6 +307,8 @@ client behind a `@iveri/nest-sdk/bff` BFF. Each takes the app's calls as functio
   pending sign-in or the session is gone.
 - **Recovery codes appear only when the answer carries them** (identity sends them only with the first method), and the
   screen that shows them cannot be left before "I have saved these codes".
+- **The code field is read-only while a code is checked, never disabled** (walked 2026-12-14): a disabled field drops
+  focus and the kit's refocus after a wrong code landed on a field still disabled, so the person had to click back in.
 - **Six-digit codes go at the sixth digit.** A recovery code waits for the submit, since its length is not fixed.
 - **`src/**/*.spec-support.tsx` is excluded from the build** beside `.spec-support.ts`: the two-factor specs share a
   `LocaleProvider` wrapper that renders JSX.

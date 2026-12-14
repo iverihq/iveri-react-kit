@@ -81,6 +81,27 @@ describe('TwoFactorChallengeForm', () => {
         expect(document.activeElement).toBe(codeField());
     });
 
+    it('keeps the field focusable while a code is checked, so the next code goes straight in', async () => {
+        let refuse: (error: unknown) => void = () => undefined;
+        setUp(['totp'], {
+            onVerify: () =>
+                new Promise<void>((_resolve, reject) => {
+                    refuse = reject;
+                }),
+        });
+
+        fireEvent.change(codeField(), { target: { value: '111111' } });
+
+        await waitFor(() => expect(codeField().readOnly).toBe(true));
+        expect(codeField().disabled).toBe(false);
+        expect(document.activeElement).toBe(codeField());
+
+        act(() => refuse(refusal(401, 'two-factor-code-incorrect')));
+
+        await waitFor(() => expect(codeField().readOnly).toBe(false));
+        expect(document.activeElement).toBe(codeField());
+    });
+
     it.each([['two-factor-challenge-expired'], ['two-factor-attempts-exhausted']])(
         'offers only the way back once %s ends the sign-in',
         async (reason) => {

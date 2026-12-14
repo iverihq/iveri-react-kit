@@ -238,7 +238,7 @@ export function TwoFactorChallengeForm({
                 method={method}
                 value={code}
                 onChange={change}
-                disabled={isBusy}
+                isSending={isBusy}
                 error={problem === null ? undefined : t(problem.key, problem.values)}
             />
             <Button type="submit" variant="primary" size="lg" isBlock isLoading={isBusy}>

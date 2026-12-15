@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 import { cn } from '../common/index.js';
 
@@ -76,6 +76,8 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
     isBlock?: boolean;
     className?: string;
     children?: ReactNode;
+    /** To move focus to the button, as a form does after closing what it opened. */
+    ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({

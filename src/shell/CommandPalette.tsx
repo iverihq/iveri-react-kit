@@ -41,6 +41,8 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
 
     function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>): void {
         if (event.key === 'Escape') {
+            // Taken here, so the drawer the palette may sit over stays open.
+            event.preventDefault();
             onClose();
         } else if (event.key === 'ArrowDown') {
             event.preventDefault();

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { cn } from '../common/index.js';
@@ -14,6 +14,7 @@ import {
     type ShellNavSection,
     type ShellUser,
 } from './shell-navigation.js';
+import { useCloseOnWideScreen } from './use-close-on-wide-screen.js';
 import { UserMenu, type UserMenuLink } from './UserMenu.js';
 
 const COLLAPSED_KEY = 'iveri.shell.collapsed';
@@ -153,7 +154,31 @@ export function AdminShell({
     const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
+    const menuButton = useRef<HTMLButtonElement>(null);
     const active = findActiveItem(sections, pathname);
+    const closeDrawer = useCallback((): void => {
+        setIsDrawerOpen(false);
+    }, []);
+
+    useCloseOnWideScreen(isDrawerOpen, closeDrawer);
+
+    useEffect(() => {
+        if (!isDrawerOpen) return undefined;
+
+        const onKeyDown = (event: KeyboardEvent): void => {
+            // A dialog opened over the drawer (the command palette) takes its own Escape first.
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+            setIsDrawerOpen(false);
+            menuButton.current?.focus();
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+
+        return (): void => {
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [isDrawerOpen]);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent): void => {
@@ -271,6 +296,7 @@ export function AdminShell({
             >
                 <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur lg:px-8">
                     <button
+                        ref={menuButton}
                         type="button"
                         aria-label={t('shell.menu')}
                         aria-expanded={isDrawerOpen}

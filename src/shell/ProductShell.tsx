@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { cn } from '../common/index.js';
@@ -7,6 +7,7 @@ import { LONG_WORDS } from '../component/long-words.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { findActiveItem, type ShellNavItem, type ShellUser } from './shell-navigation.js';
+import { useCloseOnWideScreen } from './use-close-on-wide-screen.js';
 import { UserMenu, type UserMenuLink } from './UserMenu.js';
 
 interface ProductShellProps {
@@ -186,6 +187,11 @@ function PhoneTabs({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.El
     const active = findActiveItem([{ items }], pathname);
     // More reads as where you are when the page you are on is one of the places it holds.
     const isInMore = active !== null && rest.some((item) => item.to === active.item.to);
+    const closeMore = useCallback((): void => {
+        setOpenOn(null);
+    }, []);
+
+    useCloseOnWideScreen(isMoreOpen, closeMore);
 
     useEffect(() => {
         if (!isMoreOpen) return undefined;

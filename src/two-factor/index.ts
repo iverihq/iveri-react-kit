@@ -10,3 +10,5 @@ export * from './TwoFactorEnrollment.js';
 export * from './TwoFactorSettings.js';
 export * from './use-sign-in-step.js';
 export * from './TwoFactorSignInStep.js';
+export * from './WorkspaceTwoFactorSetting.js';
+export * from './workspace-two-factor.js';

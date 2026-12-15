@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '../i18n/LocaleProvider.js';
 
 import { AdminShell } from './AdminShell.js';
+import { fakeMatchMedia } from './match-media.spec-support.js';
 
 const CATALOG = {
     generatedAt: '2026-11-10T00:00:00.000Z',
@@ -17,6 +18,10 @@ const CATALOG = {
 beforeAll(() => {
     // jsdom lays nothing out, so it has no scrolling to offer.
     Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
 });
 
 function renderShell(path = '/orders'): void {
@@ -157,5 +162,33 @@ describe('AdminShell', () => {
         fireEvent.keyDown(screen.getByRole('textbox', { name: 'shell.search' }), { key: 'Escape' });
 
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('closes the phone drawer on Escape and hands focus back to the menu button', () => {
+        fakeMatchMedia(false);
+        renderShell();
+        const menu = screen.getByRole('button', { name: 'shell.menu' });
+
+        fireEvent.click(menu);
+        expect(menu.getAttribute('aria-expanded')).toBe('true');
+
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+
+        expect(menu.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(menu);
+    });
+
+    it('forgets the phone drawer once the window grows past a phone', () => {
+        const media = fakeMatchMedia(false);
+        renderShell();
+        const menu = screen.getByRole('button', { name: 'shell.menu' });
+        fireEvent.click(menu);
+
+        act(() => media.resize(true));
+        expect(menu.getAttribute('aria-expanded')).toBe('false');
+
+        // Back to a phone, the drawer does not come back by itself.
+        act(() => media.resize(false));
+        expect(menu.getAttribute('aria-expanded')).toBe('false');
     });
 });

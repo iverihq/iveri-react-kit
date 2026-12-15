@@ -314,3 +314,35 @@ client behind a `@iveri/nest-sdk/bff` BFF. Each takes the app's calls as functio
   `LocaleProvider` wrapper that renders JSX.
 - The preview's `two-factor-catalog.json` is a copy of the seeded `shell.two-factor.*` strings, for looking at the screens
   without the localization service; it is not what an app reads.
+
+## The workspace rule, email codes at setup, and the phone menus (2026-12-16)
+
+`WorkspaceTwoFactorSetting` is the "require two-step verification for everyone" switch every company panel puts on its
+settings page, so nine panels say it one way. Presentational like `TwoFactorSettings`: `api.read` / `api.update` are
+the panel BFF's relays of identity's `GET` / `PUT /tenants/current/security`, `canChange` is the panel's own reading of
+`tenant:update`. Strings are `web-shell`'s `shell.workspace-two-factor.*` (web-shell@v9).
+
+- **An inline confirmation, not a modal**, as `DeleteAccountForm`: the kit has no dialog primitive. It says what
+  follows before anything is sent, because turning the rule on puts every member without a method through setup and
+  ends password-only sessions within one access-token lifetime. The confirm button takes focus; Escape and Cancel give
+  it back to the button that opened it.
+- **Locked shows, never offers.** `isLocked` (Iveri's operator workspace) hides the button. A 409
+  `two-factor-policy-locked` (`workspaceTwoFactorRefusalOf`, in `workspace-two-factor.ts` with the shapes) turns the
+  panel locked and words the refusal in place of the locked note, with `role="alert"`.
+- **A 403 without a reason is not worded as "not allowed"**: the BFF's CSRF guard answers 403 too, as `sign-in-refusal`
+  already records. It is "could not be changed".
+
+**Forced setup offers email codes** where identity does: `enrollmentStatus` and `enableEnrollmentEmail` on
+`TwoFactorSignInApi` (both optional, so the 13 backoffices on 0.36 keep working) read `email.available`, which is
+identity's `emailVerifiedAt !== null`, the same rule its `enableEmail` enforces (400 `two-factor-email-unavailable`).
+An unconfirmed address, a status that cannot be read or that refusal falls back to the authenticator alone, never to
+a closed door. Email codes end the enrollment with no session (identity spends the token), so that path ends with the
+recovery codes and "Sign in again".
+
+**Both shells close their phone navigation past `lg`** (`useCloseOnWideScreen`, `(min-width: 64rem)`, the shells'
+own breakpoint): `AdminShell`'s drawer and `ProductShell`'s More were state that survived a resize to a laptop and
+came back on the way down. `AdminShell`'s drawer also closes on Escape and gives focus back to the menu button; the
+command palette's Escape is `preventDefault`ed so it closes only itself. `match-media.spec-support.ts` is the fake
+`matchMedia` the shell specs move.
+
+`Button` takes a `ref` (React 19's ref prop), for moving focus back to it.

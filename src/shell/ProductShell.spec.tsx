@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '../i18n/LocaleProvider.js';
 
+import { fakeMatchMedia } from './match-media.spec-support.js';
 import { ProductShell } from './ProductShell.js';
 import type { ShellNavItem } from './shell-navigation.js';
 
@@ -36,6 +37,10 @@ const renderShell = (
         </LocaleProvider>,
     );
 };
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 describe('ProductShell', () => {
     it('shows the Iveri mark and the name by default', () => {
@@ -113,6 +118,18 @@ describe('ProductShell', () => {
 
         fireEvent.click(more);
         fireEvent.pointerDown(document.body);
+        expect(more.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('closes More once the window grows past a phone', () => {
+        const media = fakeMatchMedia(false);
+        renderShell(undefined, six);
+
+        const more = within(phoneBar()).getByRole('button', { name: 'shell.more' });
+
+        fireEvent.click(more);
+        act(() => media.resize(true));
+        act(() => media.resize(false));
         expect(more.getAttribute('aria-expanded')).toBe('false');
     });
 

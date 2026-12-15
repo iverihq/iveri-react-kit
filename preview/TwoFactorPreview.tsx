@@ -11,6 +11,9 @@ import {
     type TwoFactorMethod,
     type TwoFactorStatus,
     type TwoFactorTotpSetup,
+    WorkspaceTwoFactorSetting,
+    type WorkspaceSecuritySettings,
+    type WorkspaceTwoFactorApi,
 } from '../src/two-factor/index.js';
 
 // The `shell.two-factor.*` strings as seeded into `web-shell`, copied here so the screens can be looked at in all
@@ -49,8 +52,11 @@ const CODES = ['7f3k-9q2m', 'h8d2-p4xa', 'm2n7-c6vb', 'q9w3-e5rt', 'z1x8-l0kp', 
 const wrong = (attemptsLeft: number): Refusal =>
     new Refusal(401, { reason: 'two-factor-code-incorrect', attemptsLeft });
 
-/** The code is 123456; anything else is refused, and the fourth wrong one ends the sign-in. */
-function SignInPreview(): React.JSX.Element {
+/**
+ * The code is 123456; anything else is refused, and the fourth wrong one ends the sign-in. `?two-factor=unconfirmed`
+ * stands for a person whose address is not confirmed, so the required setup offers only the app.
+ */
+function SignInPreview({ isEmailConfirmed }: Readonly<{ isEmailConfirmed: boolean }>): React.JSX.Element {
     const { t } = useTranslation();
     const steps = useSignInStep<{ name: string }>();
     const [signedIn, setSignedIn] = useState<string | null>(null);
@@ -79,8 +85,21 @@ function SignInPreview(): React.JSX.Element {
                 if (code !== '123456') throw new Refusal(400, { reason: 'two-factor-code-incorrect' });
                 return { recoveryCodes: CODES, principal: { name: 'Nino' } };
             },
+            enrollmentStatus: async (): Promise<TwoFactorStatus> => {
+                await wait(200);
+                return {
+                    totp: { enabled: false, enabledAt: null },
+                    email: { enabled: false, available: isEmailConfirmed },
+                    recoveryCodesLeft: 0,
+                    required: true,
+                };
+            },
+            enableEnrollmentEmail: async (): Promise<{ recoveryCodes: string[] }> => {
+                await wait();
+                return { recoveryCodes: CODES };
+            },
         };
-    }, []);
+    }, [isEmailConfirmed]);
 
     return (
         <SignInLayout
@@ -206,16 +225,61 @@ function SettingsPreview(): React.JSX.Element {
     );
 }
 
-/** `?two-factor` (sign-in step) and `?two-factor=settings`, in English, Russian or Georgian. */
+/**
+ * The workspace rule against an in-memory workspace. `?two-factor=workspace-locked` is Iveri's operator workspace,
+ * `?two-factor=workspace-refused` one whose change identity refuses as locked, `?two-factor=workspace-read-only` a
+ * member without `tenant:update`.
+ */
+function WorkspacePreview({ variant }: Readonly<{ variant: string }>): React.JSX.Element {
+    const api = useMemo<WorkspaceTwoFactorApi>(() => {
+        const state: WorkspaceSecuritySettings = {
+            twoFactorRequired: variant === 'workspace-locked' || variant === 'workspace-refused',
+            isLocked: variant === 'workspace-locked',
+        };
+
+        return {
+            read: async (): Promise<WorkspaceSecuritySettings> => {
+                await wait(200);
+                return { ...state };
+            },
+            update: async (twoFactorRequired: boolean): Promise<WorkspaceSecuritySettings> => {
+                await wait();
+                if (variant === 'workspace-refused') throw new Refusal(409, { reason: 'two-factor-policy-locked' });
+                state.twoFactorRequired = twoFactorRequired;
+                return { ...state };
+            },
+        };
+    }, [variant]);
+
+    return (
+        <div className="mx-auto max-w-3xl px-4 py-10">
+            <WorkspaceTwoFactorSetting api={api} canChange={variant !== 'workspace-read-only'} />
+        </div>
+    );
+}
+
+/**
+ * `?two-factor` (sign-in step), `?two-factor=unconfirmed`, `?two-factor=settings` and `?two-factor=workspace…`, in
+ * English, Russian or Georgian.
+ */
 export function TwoFactorPreview(): React.JSX.Element {
-    const isSettings = new URLSearchParams(window.location.search).get('two-factor') === 'settings';
+    const view = new URLSearchParams(window.location.search).get('two-factor') ?? '';
+    let screen: React.JSX.Element;
+
+    if (view === 'settings') {
+        screen = <SettingsPreview />;
+    } else if (view.startsWith('workspace')) {
+        screen = <WorkspacePreview variant={view} />;
+    } else {
+        screen = <SignInPreview isEmailConfirmed={view !== 'unconfirmed'} />;
+    }
 
     return (
         <LocaleProvider catalog={catalog} storageKey="two-factor-preview">
             <div className="flex justify-end px-3 pt-3">
                 <LocaleSelect label="Language" className="w-40" />
             </div>
-            {isSettings ? <SettingsPreview /> : <SignInPreview />}
+            {screen}
         </LocaleProvider>
     );
 }

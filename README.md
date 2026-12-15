@@ -189,7 +189,7 @@ Avatar  Badge  Button  CheckboxField  EmptyState  Field  PageHeader  Panel  Segm
 SelectField  Skeleton  SkeletonText  Spinner  StatCard  Table  TextAreaField  TextField
 SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm  DeleteAccountForm
 TwoFactorSignInStep  TwoFactorChallengeForm  TwoFactorEnrollment  TwoFactorSettings  TotpSetup
-RecoveryCodesList  TwoFactorCodeField
+RecoveryCodesList  TwoFactorCodeField  WorkspaceTwoFactorSetting
 initialsOf  cn  FOCUS_RING
 ```
 
@@ -319,6 +319,11 @@ async function onSubmit(values: LoginFormValues): Promise<void> {
   sign-in cannot use leaves the screen.
 - **Enrollment asks no password** (it was typed a moment ago) and calls `onSignedIn` only after "I have saved these
   codes", so the app does not open over codes shown once.
+- **Enrollment offers email codes beside the app** when the api also has `enrollmentStatus`
+  (`GET /session/sign-in/two-factor-enrollment`) and `enableEnrollmentEmail`
+  (`POST /session/sign-in/two-factor-enrollment/email`), and only while the person's address is confirmed
+  (`email.available`, identity's rule). Email codes give no session: the recovery codes, then "Sign in again", and the
+  next sign-in emails a code. Without the two calls, or when the status cannot be read, only the app is offered.
 
 **The account page.** `<TwoFactorSettings api={…} productName={…} />` is a whole `Panel`: it reads
 `GET /session/two-factor` itself and again after each change. Every change asks for the password; turning a method off
@@ -331,7 +336,27 @@ give it when the BFF relays `POST /auth/me/two-factor/email-code`, else a person
   saved these codes". Turning on a second method answers no codes, and nothing is shown.
 - **The last method in a workspace that requires one** cannot be turned off (the button is disabled and says why).
 
-The preview draws both at `?two-factor` and `?two-factor=settings` in all three languages (`pnpm preview`).
+**The company panel's settings page.** `<WorkspaceTwoFactorSetting api={…} canChange={…} />` is a whole `Panel` for
+the workspace rule (`GET` / `PUT /tenants/current/security`, relayed by the panel's BFF):
+
+```tsx
+<WorkspaceTwoFactorSetting
+    api={{
+        read: () => bff.get('/tenants/current/security'),
+        update: (twoFactorRequired) => bff.put('/tenants/current/security', { twoFactorRequired }),
+    }}
+    canChange={principal.permissions.includes('tenant:update')}
+/>
+```
+
+- **Turning it on or off asks first**, in a block under the rule that says what follows (members without a second
+  step set one up at their next sign-in; turning it off turns nobody's methods off). Escape and Cancel close it.
+- **Iveri's operator workspace is shown locked** (`isLocked`), with nothing to press. A change identity refuses with
+  `two-factor-policy-locked` shows the same, worded (`workspaceTwoFactorRefusalOf`).
+- **`canChange={false}`** shows the rule and who can change it, for somebody with `tenant:read` only.
+
+The preview draws them at `?two-factor`, `?two-factor=unconfirmed`, `?two-factor=settings` and `?two-factor=workspace`
+(`-locked`, `-refused`, `-read-only`) in all three languages (`pnpm preview`).
 
 ## Money and usage figures (0.29.0)
 

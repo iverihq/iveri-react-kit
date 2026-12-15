@@ -1,5 +1,10 @@
 import type { SignInStep } from './sign-in-step.js';
-import type { TwoFactorMethod, TwoFactorRecoveryCodes, TwoFactorTotpSetup } from './two-factor.type.js';
+import type {
+    TwoFactorMethod,
+    TwoFactorRecoveryCodes,
+    TwoFactorStatus,
+    TwoFactorTotpSetup,
+} from './two-factor.type.js';
 import { TwoFactorChallengeForm } from './TwoFactorChallengeForm.js';
 import { TwoFactorEnrollment } from './TwoFactorEnrollment.js';
 
@@ -13,6 +18,13 @@ export interface TwoFactorSignInApi<TPrincipal> {
     startEnrollment: () => Promise<TwoFactorTotpSetup>;
     /** `POST /session/sign-in/two-factor-enrollment/totp/confirm` `{ setupId, code }`. */
     confirmEnrollment: (setupId: string, code: string) => Promise<TwoFactorRecoveryCodes & { principal: TPrincipal }>;
+    /**
+     * `GET /session/sign-in/two-factor-enrollment`. With `enableEnrollmentEmail`, lets the required setup offer email
+     * codes beside the app where the address is confirmed; without them, only the app is offered.
+     */
+    enrollmentStatus?: () => Promise<TwoFactorStatus>;
+    /** `POST /session/sign-in/two-factor-enrollment/email`, answering the recovery codes and no session. */
+    enableEnrollmentEmail?: () => Promise<TwoFactorRecoveryCodes>;
 }
 
 interface TwoFactorSignInStepProps<TPrincipal> {
@@ -55,6 +67,8 @@ export function TwoFactorSignInStep<TPrincipal>({
             onConfirm={api.confirmEnrollment}
             onSignedIn={onSignedIn}
             onRestart={onRestart}
+            onReadStatus={api.enrollmentStatus}
+            onEnableEmail={api.enableEnrollmentEmail}
         />
     );
 }

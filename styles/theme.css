@@ -236,12 +236,6 @@
         outline-offset: 2px;
     }
 
-    /* A wide table scrolls inside its card instead of pushing the page sideways. */
-    main section > div {
-        min-width: 0;
-        overflow-x: auto;
-    }
-
     @media (prefers-reduced-motion: reduce) {
         *,
         ::before,
@@ -274,4 +268,89 @@ select:not([multiple], [size]) {
     background-position: right 0.75rem center;
     background-size: 1rem 1rem;
     padding-right: 2.5rem;
+}
+
+/*
+ * The shapes a `Table` takes when it does not fit (`src/component/Table.tsx` chooses one from measured widths and writes
+ * it to `data-table-layout`). Nothing here scrolls sideways: that is the point of having shapes.
+ *
+ * **Outside any layer**, like the select rule above, so a cell's own `px-4` or `text-right` cannot pull a card back
+ * into a table's columns. Every rule is scoped to a layout, so a table that fits is exactly the markup it always was.
+ */
+
+/* Without its low-priority columns: they hide, and the column of "Show details" toggles appears. */
+.iveri-table [data-table-toggle] {
+    display: none;
+}
+
+.iveri-table[data-table-layout='compact'] [data-table-toggle] {
+    display: table-cell;
+}
+
+.iveri-table[data-table-layout='compact'] [data-priority='low'] {
+    display: none;
+}
+
+/*
+ * Cards: each row a block under the one before, divided as the rows were, the primary cell first as its title and every
+ * other value a "Column name: value" line. The header stays for screen readers only, which is what names each value
+ * for them; the drawn name is left out of what they hear (`/ ""`), so nothing is read twice.
+ */
+.iveri-table[data-table-layout='cards'] :is(table, tbody, tr, td) {
+    display: block;
+}
+
+.iveri-table[data-table-layout='cards'] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.iveri-table[data-table-layout='cards'] tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem;
+}
+
+.iveri-table[data-table-layout='cards'] td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.5rem;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.iveri-table[data-table-layout='cards'] td[data-label]:not([data-label=''], [data-primary])::before {
+    content: attr(data-label) / '';
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+/* A card shows every value, so it has no details to open. */
+.iveri-table[data-table-layout='cards'] [data-table-toggle] {
+    display: none;
+}
+
+/* The cell that names the row is the card's title, whatever column it sits in. */
+.iveri-table[data-table-layout='cards'] td[data-primary] {
+    order: -1;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+}
+
+/* A column with no visible name holds the row's actions, which sit at the end of the card. */
+.iveri-table[data-table-layout='cards'] td[data-label='']:not([data-primary]) {
+    justify-content: flex-end;
 }

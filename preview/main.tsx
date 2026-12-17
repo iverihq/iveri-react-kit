@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 
 import { Gallery } from './Gallery.js';
+import { LayoutPreview } from './LayoutPreview.js';
 import { ShellPreview } from './ShellPreview.js';
 import { TwoFactorPreview } from './TwoFactorPreview.js';
 
@@ -9,6 +10,7 @@ import './preview.css';
 function pageOf(params: URLSearchParams): React.JSX.Element {
     if (params.has('shell')) return <ShellPreview />;
     if (params.has('two-factor')) return <TwoFactorPreview />;
+    if (params.has('layout')) return <LayoutPreview />;
 
     return <Gallery />;
 }

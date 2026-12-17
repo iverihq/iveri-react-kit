@@ -4,6 +4,8 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { cn } from '../common/index.js';
 import { FOCUS_RING } from '../component/Button.js';
 import { LONG_WORDS } from '../component/long-words.js';
+import { MoreMenu } from '../component/MoreMenu.js';
+import { usePriorityRow } from '../component/use-priority-row.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { findActiveItem, type ShellNavItem, type ShellUser } from './shell-navigation.js';
@@ -40,7 +42,8 @@ function NavBadge({ children, className }: Readonly<{ children: ReactNode; class
 /**
  * The frame of a product a customer uses: a bar across the top on a laptop, tabs along the bottom
  * on a phone or a tablet, where the thumb already is. The bar takes over at `lg`, because at `md` six Georgian
- * labels were wider than the screen and pushed the whole page sideways; past that it scrolls rather than do so.
+ * labels were wider than the screen and pushed the whole page sideways. Past that the bar keeps the destinations that
+ * fit and puts the rest under More; it never scrolls.
  *
  * `main` carries no padding, because a booking screen wants the map to reach the edges.
  */
@@ -55,7 +58,6 @@ export function ProductShell({
     homePath = '/',
     children,
 }: Readonly<ProductShellProps>): React.JSX.Element {
-    const { t } = useTranslation();
     // The button in the bar already goes there, and a link beside it would say the same thing twice.
     // The phone has no room for that button, so its tabs keep the destination.
     const barItems = items.filter((item) => item.to !== primaryAction?.to);
@@ -78,32 +80,7 @@ export function ProductShell({
                             </>
                         )}
                     </Link>
-                    <nav
-                        aria-label={t('shell.section.workspace')}
-                        className="hidden min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden"
-                    >
-                        {barItems.map((item) => (
-                            <NavLink
-                                key={item.to}
-                                to={item.to}
-                                end={item.end}
-                                className={({ isActive }) =>
-                                    cn(
-                                        'flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 text-label font-medium',
-                                        'transition-colors duration-fast ease-standard',
-                                        FOCUS_RING,
-                                        isActive
-                                            ? 'bg-accent-soft text-accent'
-                                            : 'text-muted hover:bg-raised hover:text-ink',
-                                    )
-                                }
-                            >
-                                {item.icon}
-                                {item.label}
-                                {item.badge !== undefined && <NavBadge>{item.badge}</NavBadge>}
-                            </NavLink>
-                        ))}
-                    </nav>
+                    <BarNav items={barItems} />
                     <div className="ml-auto flex items-center gap-2">
                         {primaryAction !== undefined && (
                             <Link
@@ -124,6 +101,115 @@ export function ProductShell({
             <main className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</main>
             <PhoneTabs items={items} />
         </div>
+    );
+}
+
+const barLinkClass = ({ isActive }: { isActive: boolean }): string =>
+    cn(
+        'flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 text-label font-medium',
+        'transition-colors duration-fast ease-standard',
+        FOCUS_RING,
+        isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-raised hover:text-ink',
+    );
+
+/** A badge as text, for noticing that it changed: a count, or a mark for anything drawn. */
+function badgeText(badge: ReactNode): string {
+    if (badge === undefined || badge === null) return '';
+
+    return typeof badge === 'string' || typeof badge === 'number' ? String(badge) : '•';
+}
+
+/** One destination as the bar draws it, for the bar and for the invisible copy it is measured from. */
+function BarItemContent({ item }: Readonly<{ item: ShellNavItem }>): React.JSX.Element {
+    return (
+        <>
+            {item.icon}
+            {item.label}
+            {item.badge !== undefined && <NavBadge>{item.badge}</NavBadge>}
+        </>
+    );
+}
+
+const moreTriggerClass = cn(
+    'flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-control px-3 text-label font-medium text-muted',
+    'transition-colors duration-fast ease-standard hover:bg-raised hover:text-ink aria-expanded:bg-raised aria-expanded:text-ink',
+    FOCUS_RING,
+);
+
+/**
+ * The laptop's bar: the destinations that fit, in their order, and More with the rest. The page a person is on never
+ * goes under More; it takes the place of the last one that fits. Laid out again whenever the bar or a label changes
+ * size, a late font included.
+ */
+function BarNav({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.Element {
+    const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const active = findActiveItem([{ items }], pathname);
+    const activeIndex = active === null ? -1 : items.findIndex((item) => item.to === active.item.to);
+    const { rowRef, measureRef, layout } = usePriorityRow({
+        count: items.length,
+        activeIndex,
+        signature: items.map((item) => `${item.label}|${badgeText(item.badge)}`).join('\n') + t('shell.more'),
+    });
+    const hidden = layout.hidden.flatMap((index) => items[index] ?? []);
+    const visible = layout.visible.flatMap((index) => items[index] ?? []);
+
+    return (
+        <nav aria-label={t('shell.section.workspace')} className="relative hidden min-w-0 flex-1 lg:block">
+            <div ref={rowRef} className="flex min-w-0 items-center gap-1">
+                {visible.map((item) => (
+                    <NavLink key={item.to} to={item.to} end={item.end} className={barLinkClass}>
+                        <BarItemContent item={item} />
+                    </NavLink>
+                ))}
+                {hidden.length > 0 && (
+                    <MoreMenu
+                        label={t('shell.more')}
+                        hasDot={hidden.some((item) => item.badge !== undefined)}
+                        triggerClassName={moreTriggerClass}
+                    >
+                        {(close) =>
+                            hidden.map((item) => (
+                                <li key={item.to}>
+                                    <NavLink
+                                        to={item.to}
+                                        end={item.end}
+                                        onClick={close}
+                                        className={({ isActive }) =>
+                                            cn(
+                                                'flex min-h-11 items-center gap-3 px-4 text-label font-medium',
+                                                FOCUS_RING,
+                                                isActive ? 'bg-accent-soft text-accent' : 'text-ink hover:bg-raised',
+                                            )
+                                        }
+                                    >
+                                        {item.icon}
+                                        <span className="min-w-0 flex-1">{item.label}</span>
+                                        {item.badge !== undefined && <NavBadge>{item.badge}</NavBadge>}
+                                    </NavLink>
+                                </li>
+                            ))
+                        }
+                    </MoreMenu>
+                )}
+            </div>
+            <div
+                ref={measureRef}
+                aria-hidden
+                inert
+                className="pointer-events-none invisible absolute left-0 top-0 flex h-0 w-max items-center gap-1 overflow-hidden"
+            >
+                {items.map((item) => (
+                    <span key={item.to} className={barLinkClass({ isActive: false })}>
+                        <BarItemContent item={item} />
+                    </span>
+                ))}
+                <span className={moreTriggerClass}>
+                    {t('shell.more')}
+                    <span className="inline-flex h-4 w-4" />
+                </span>
+            </div>
+        </nav>
     );
 }
 

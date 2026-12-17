@@ -372,3 +372,48 @@ read it as an offer that identity then refused (`two-factor-email-unavailable`: 
 The guide's other kit items from 2026-12-15/16 (the phone drawer on Escape, phone menus surviving a resize) were fixed
 in 0.37 and checked again in the gallery. The on/off badge that broke inside its word at 375 was the phone apps' own
 React Native `Badge`; the kit's `Badge` is `whitespace-nowrap`.
+
+## Nothing scrolls sideways: a table changes shape, tabs and the bar have More (2026-12-17)
+
+Roma approved the design on 2026-12-17 (option A for tables). Menus and tables scrolled sideways in the products; now
+nothing in the shell, a `Table` or `Tabs` does. **This supersedes "A row of tabs that does not fit scrolls quietly"
+(2026-11-12) and the laptop bar "scrolls quietly" (2026-11-12) above**, and removes the theme's
+`main section > div { overflow-x: auto }`.
+
+- **The row of More (`priority-overflow.ts`, `use-priority-row.ts`, `MoreMenu.tsx`).** The entries that fit stay in
+  order; the rest go under More at the end. The active entry (current page, selected tab) never goes under More: it
+  takes the place of the last ones that fit. Widths come from an invisible `aria-hidden` `inert` copy of every entry and
+  of More, because an entry under More has no width of its own; a `ResizeObserver` on the row and the copy lays it out
+  again on a resize or a late font, before paint. More dots when something under it has a badge.
+- **`MoreMenu` is a disclosure of links in the bar** (a screen reader browses ordinary links in the `nav`) **and a
+  `role="menu"` in `Tabs`.** Enter, Space or Down opens it at the first entry, Up at the last; Up, Down, Home and End
+  move; Escape closes and gives focus back; Tab out or a click outside closes it.
+- **`Tabs`**: More sits beside the `tablist`, not in it (a tablist holds tabs). One tab stop for the row (the selected
+  tab); the arrows, Home and End move focus through the tabs and More without selecting (activation stays with Enter or
+  Space, since a page's `onChange` may load). A tab picked under More takes a place in the row and focus follows it.
+- **`Table` (`table-layout.ts`, `table-cells.ts`)**: after each render and on any size change it measures the table at
+  `width: 1px` (a table is never narrower than its content allows, so that reads its minimum) with `data-table-layout`
+  borrowed as `table`, then `compact`, and picks the fullest shape that fits; 16 pixels of hysteresis stop a table at
+  the edge flipping as a scrollbar comes and goes. Text wraps between words; `isNumeric` cells do not wrap; a long id or
+  URL forces a narrower shape rather than breaking in a table, and breaks anywhere in a card.
+- **The shapes are CSS in `styles/theme.css`, unlayered and scoped to `.iveri-table[data-table-layout=…]`**, so a
+  cell's own utilities cannot pull a card back into columns, and a table that fits is the markup it always was. Every
+  part carries its table role explicitly, because a browser drops table semantics once the parts are `display: block`.
+  A card's column name is `::before { content: attr(data-label) / '' }`: drawn, not read, since the header (kept for
+  screen readers) already names the cell. Checked in the accessibility tree: a card's cell is named by its value only.
+- **Cells are labelled from the DOM**: `data-label` (the header's text minus `sr-only` text, so an actions column has
+  none and its cell sits at the card's end) and `data-priority` are written by the table and by each `TableCell`'s own
+  layout effect, which React does not manage. The details line repeats a low-priority cell's `children`, so those cells
+  must be `TableCell`s directly in the row; the details container has `contain: inline-size` so opening it never widens
+  the table.
+- **The toggle cell is always rendered when a column is low priority, and hidden by CSS outside `compact`**, so
+  measuring `compact` includes its width. It stops the row's `onClick`.
+- **`overflow-x: clip` on the wrapper, not `auto`**: not a scroll container, so `TableHead`'s sticky header sticks to
+  the page now. Before hydration (a prerendered page) a too-wide table is clipped for a moment rather than scrolling.
+- **Root components still need no `LocaleProvider`**: `Tabs` and `Table` read `shell.more` and `shell.table.*` from
+  the context when there is one and fall back to English. Strings in `web-shell@v11`.
+- Specs fake layout with `layout.spec-support.ts` (`getBoundingClientRect` and `clientWidth`), since jsdom lays out
+  nothing and every width reads 0 ("everything fits"). The gallery's `?layout&lang=ka` was walked at 375, 768, 1024 and
+  1280 in en, ru and ka: `scrollWidth` equals `clientWidth` for the page, the bar, the tabs and the table at each.
+- **Seven hand-written `<table>`s leaned on the removed theme rule** (hr-tenant-admin-web 3, gym-tenant-admin-web 1,
+  gym-web 1, chat-docs-web 2); they move to the kit's `Table` in the roll-out round.

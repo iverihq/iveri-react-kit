@@ -12,6 +12,8 @@ const OFF: TwoFactorStatus = {
     required: false,
 };
 
+const UNCONFIRMED: TwoFactorStatus = { ...OFF, email: { enabled: false, available: false } };
+
 const TOTP_ON: TwoFactorStatus = {
     ...OFF,
     totp: { enabled: true, enabledAt: '2026-12-14T10:00:00.000Z' },
@@ -154,18 +156,91 @@ describe('TwoFactorSettings', () => {
         expect(button('shell.two-factor.turn-off').disabled).toBe(true);
     });
 
-    it('cannot turn on email codes while the address is unconfirmed, and says why', async () => {
-        renderWithLocale(
-            <TwoFactorSettings
-                api={api({}, [{ ...OFF, email: { enabled: false, available: false } }])}
-                productName="HR"
-            />,
-        );
+    it('offers no Turn on for email codes while the address is unconfirmed, and says it comes first', async () => {
+        renderWithLocale(<TwoFactorSettings api={api({}, [UNCONFIRMED])} productName="HR" />);
 
         expect(await screen.findByText('shell.two-factor.settings.email.unavailable')).toBeTruthy();
-        expect(screen.getAllByRole('button', { name: 'shell.two-factor.turn-on' })[1].hasAttribute('disabled')).toBe(
-            true,
+        // Only the authenticator's Turn on: identity would refuse email codes, so nothing offers them.
+        expect(screen.getAllByRole('button', { name: 'shell.two-factor.turn-on' })).toHaveLength(1);
+        expect(screen.getAllByText('shell.two-factor.off')).toHaveLength(2);
+        expect(screen.queryByRole('button', { name: 'shell.two-factor.settings.email.resend' })).toBeNull();
+    });
+
+    it('offers the confirmation link again when the app can send it, and holds the button for a minute', async () => {
+        const onResend = vi.fn(() => Promise.resolve());
+        renderWithLocale(
+            <TwoFactorSettings api={api({}, [UNCONFIRMED])} productName="HR" onResendEmailConfirmation={onResend} />,
         );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'shell.two-factor.settings.email.resend' }));
+
+        expect((await screen.findByRole('status')).textContent).toBe('shell.two-factor.settings.email.resent');
+        expect(onResend).toHaveBeenCalledOnce();
+        expect(button('shell.two-factor.settings.email.resend').disabled).toBe(true);
+
+        fireEvent.click(button('shell.two-factor.settings.email.resend'));
+        expect(onResend).toHaveBeenCalledOnce();
+    });
+
+    it('says the confirmation link could not be sent, in its own words for a rate limit', async () => {
+        const onResend = vi
+            .fn<() => Promise<void>>()
+            .mockRejectedValueOnce(refusal(500))
+            .mockRejectedValueOnce(refusal(429));
+        renderWithLocale(
+            <TwoFactorSettings api={api({}, [UNCONFIRMED])} productName="HR" onResendEmailConfirmation={onResend} />,
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'shell.two-factor.settings.email.resend' }));
+        expect((await screen.findByRole('alert')).textContent).toBe('shell.two-factor.settings.email.resend-failed');
+
+        fireEvent.click(button('shell.two-factor.settings.email.resend'));
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toBe('shell.two-factor.refusal.rate-limited'),
+        );
+        expect(button('shell.two-factor.settings.email.resend').disabled).toBe(false);
+    });
+
+    it('reads the status again on coming back to the page, and offers email codes once the address is confirmed', async () => {
+        const settings = api({}, [UNCONFIRMED, OFF]);
+        renderWithLocale(<TwoFactorSettings api={settings} productName="HR" />);
+
+        await screen.findByText('shell.two-factor.settings.email.unavailable');
+        fireEvent.focus(window);
+
+        await waitFor(() =>
+            expect(screen.getAllByRole('button', { name: 'shell.two-factor.turn-on' })).toHaveLength(2),
+        );
+        expect(screen.queryByText('shell.two-factor.settings.email.unavailable')).toBeNull();
+        expect(settings.status).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not read the status on focus once nothing waits on a confirmation', async () => {
+        const settings = api({}, [OFF]);
+        renderWithLocale(<TwoFactorSettings api={settings} productName="HR" />);
+
+        await waitFor(() =>
+            expect(screen.getAllByRole('button', { name: 'shell.two-factor.turn-on' })).toHaveLength(2),
+        );
+        fireEvent.focus(window);
+
+        expect(settings.status).toHaveBeenCalledOnce();
+    });
+
+    it('goes back to the overview when identity says the address is no longer confirmed', async () => {
+        const settings = api({ turnOnEmail: () => Promise.reject(refusal(400, 'two-factor-email-unavailable')) }, [
+            OFF,
+            UNCONFIRMED,
+        ]);
+        renderWithLocale(<TwoFactorSettings api={settings} productName="HR" />);
+
+        fireEvent.click((await screen.findAllByRole('button', { name: 'shell.two-factor.turn-on' }))[1]);
+        fireEvent.change(screen.getByLabelText('shell.two-factor.password.label'), { target: { value: 'pw' } });
+        fireEvent.click(button('shell.two-factor.turn-on'));
+
+        expect(await screen.findByText('shell.two-factor.settings.email.unavailable')).toBeTruthy();
+        expect(screen.queryByLabelText('shell.two-factor.password.label')).toBeNull();
+        expect(screen.getAllByRole('button', { name: 'shell.two-factor.turn-on' })).toHaveLength(1);
     });
 
     it('shows recovery codes when email codes are the first method', async () => {

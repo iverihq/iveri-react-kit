@@ -139,7 +139,10 @@
       "shell.workspace-two-factor.done.optional": "Two-step verification is no longer required. Each person decides for themselves.",
       "shell.workspace-two-factor.refusal.locked": "This setting cannot be changed: Iveri always requires two-step verification in this workspace.",
       "shell.workspace-two-factor.error.failed": "The setting could not be changed. Try again.",
-      "shell.workspace-two-factor.load-failed": "The workspace's sign-in rule could not be loaded."
+      "shell.workspace-two-factor.load-failed": "The workspace's sign-in rule could not be loaded.",
+      "shell.two-factor.settings.email.resend": "Send the confirmation link again",
+      "shell.two-factor.settings.email.resent": "A confirmation link is on its way to your email address. Open it, then come back here.",
+      "shell.two-factor.settings.email.resend-failed": "The link could not be sent. Try again in a minute."
     },
     "ru": {
       "shell.two-factor.on": "Включено",
@@ -260,7 +263,10 @@
       "shell.workspace-two-factor.done.optional": "Двухэтапная аутентификация больше не обязательна. Каждый решает сам.",
       "shell.workspace-two-factor.refusal.locked": "Эту настройку нельзя изменить: Iveri всегда требует двухэтапную аутентификацию в этом рабочем пространстве.",
       "shell.workspace-two-factor.error.failed": "Не удалось изменить настройку. Попробуйте снова.",
-      "shell.workspace-two-factor.load-failed": "Не удалось загрузить правило входа рабочего пространства."
+      "shell.workspace-two-factor.load-failed": "Не удалось загрузить правило входа рабочего пространства.",
+      "shell.two-factor.settings.email.resend": "Отправить ссылку для подтверждения ещё раз",
+      "shell.two-factor.settings.email.resent": "Ссылка для подтверждения отправлена на вашу эл. почту. Откройте её и вернитесь сюда.",
+      "shell.two-factor.settings.email.resend-failed": "Не удалось отправить ссылку. Попробуйте ещё раз через минуту."
     },
     "ka": {
       "shell.two-factor.on": "ჩართულია",
@@ -381,7 +387,10 @@
       "shell.workspace-two-factor.done.optional": "ორეტაპიანი დადასტურება აღარ არის სავალდებულო. თითოეული თავად წყვეტს.",
       "shell.workspace-two-factor.refusal.locked": "ამ პარამეტრის შეცვლა შეუძლებელია: Iveri ამ სამუშაო სივრცეში ორეტაპიან დადასტურებას ყოველთვის ითხოვს.",
       "shell.workspace-two-factor.error.failed": "პარამეტრის შეცვლა ვერ მოხერხდა. სცადეთ ხელახლა.",
-      "shell.workspace-two-factor.load-failed": "სამუშაო სივრცის შესვლის წესი ვერ ჩაიტვირთა."
+      "shell.workspace-two-factor.load-failed": "სამუშაო სივრცის შესვლის წესი ვერ ჩაიტვირთა.",
+      "shell.two-factor.settings.email.resend": "დადასტურების ბმულის ხელახლა გაგზავნა",
+      "shell.two-factor.settings.email.resent": "დადასტურების ბმული გამოგზავნილია თქვენს ელფოსტაზე. გახსენით და დაბრუნდით აქ.",
+      "shell.two-factor.settings.email.resend-failed": "ბმულის გაგზავნა ვერ მოხერხდა. სცადეთ თავიდან ერთ წუთში."
     }
   }
 }

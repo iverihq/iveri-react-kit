@@ -356,7 +356,7 @@ read it as an offer that identity then refused (`two-factor-email-unavailable`: 
 
 - **`onResendEmailConfirmation`** (optional prop, so apps on 0.37 compile unchanged) puts "Send the confirmation link
   again" in its place: the app's BFF relay of identity's `POST /auth/me/email-confirmation`. The button rests for a
-  minute after a send, and the line under it never claims a *new* link went out, because identity sends at most one a
+  minute after a send, and the line under it never claims a _new_ link went out, because identity sends at most one a
   minute and answers 204 either way. A 429 or an unreachable service has its own sentence, anything else
   `…email.resend-failed`.
 - **The panel reads the status again on window focus and `visibilitychange`**, only while it waits on a confirmation:

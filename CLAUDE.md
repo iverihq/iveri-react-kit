@@ -346,3 +346,29 @@ command palette's Escape is `preventDefault`ed so it closes only itself. `match-
 `matchMedia` the shell specs move.
 
 `Button` takes a `ref` (React 19's ref prop), for moving focus back to it.
+
+## Email codes are never offered for an unconfirmed address (2026-12-17)
+
+`TwoFactorSettings` drew a disabled "Turn on" beside "Confirm your email address first", and walkers in four products
+read it as an offer that identity then refused (`two-factor-email-unavailable`: email codes need
+`emailVerifiedAt`, which `status.email.available` mirrors). While the address is unconfirmed the email row now has
+**no Turn on at all**: the badge says Off and the line says the address comes first.
+
+- **`onResendEmailConfirmation`** (optional prop, so apps on 0.37 compile unchanged) puts "Send the confirmation link
+  again" in its place: the app's BFF relay of identity's `POST /auth/me/email-confirmation`. The button rests for a
+  minute after a send, and the line under it never claims a _new_ link went out, because identity sends at most one a
+  minute and answers 204 either way. A 429 or an unreachable service has its own sentence, anything else
+  `…email.resend-failed`.
+- **The panel reads the status again on window focus and `visibilitychange`**, only while it waits on a confirmation:
+  the link is opened in a mail tab or another app, and coming back should offer email codes without a reload.
+- **A refused `email-on` with `two-factor-email-unavailable` goes back to the overview and re-reads**, rather than
+  saying "use another way" above a password field: the status the panel had was stale.
+- **The required setup at sign-in was already right**: `TwoFactorEnrollment` offers the app alone with a line when the
+  address is unconfirmed, and has no session to resend a link with.
+- Strings: `shell.two-factor.settings.email.resend`, `.resent`, `.resend-failed` (web-shell@v10); the preview's
+  `?two-factor=settings-unconfirmed` draws it, and "confirms" the address once the link is resent (focus the page again
+  to see email codes offered).
+
+The guide's other kit items from 2026-12-15/16 (the phone drawer on Escape, phone menus surviving a resize) were fixed
+in 0.37 and checked again in the gallery. The on/off badge that broke inside its word at 375 was the phone apps' own
+React Native `Badge`; the kit's `Badge` is `whitespace-nowrap`.

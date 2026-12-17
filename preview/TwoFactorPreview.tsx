@@ -152,12 +152,17 @@ function SignInPreview({ isEmailConfirmed }: Readonly<{ isEmailConfirmed: boolea
     );
 }
 
-/** Settings against an in-memory account: the password is "pw", any code 123456. */
-function SettingsPreview(): React.JSX.Element {
-    const api = useMemo<TwoFactorSettingsApi>(() => {
+/**
+ * Settings against an in-memory account: the password is "pw", any code 123456. `?two-factor=settings-unconfirmed`
+ * starts with the address unconfirmed; "Send the confirmation link again" confirms it, which the panel sees the next
+ * time the window gains focus (click into the address bar and back).
+ */
+function SettingsPreview({ isEmailConfirmed }: Readonly<{ isEmailConfirmed: boolean }>): React.JSX.Element {
+    const { api, resendConfirmation } = useMemo(() => {
+        const confirmation = { isConfirmed: isEmailConfirmed };
         const state: TwoFactorStatus = {
             totp: { enabled: false, enabledAt: null },
-            email: { enabled: false, available: true },
+            email: { enabled: false, available: confirmation.isConfirmed },
             recoveryCodesLeft: 0,
             required: false,
         };
@@ -172,9 +177,10 @@ function SettingsPreview(): React.JSX.Element {
             return isFirst ? CODES : [];
         };
 
-        return {
+        const settings: TwoFactorSettingsApi = {
             status: async (): Promise<TwoFactorStatus> => {
                 await wait(200);
+                state.email.available = confirmation.isConfirmed;
                 return structuredClone(state);
             },
             startTotpSetup: async (password: string): Promise<TwoFactorTotpSetup> => {
@@ -216,11 +222,21 @@ function SettingsPreview(): React.JSX.Element {
             },
             sendEmailCode: (): Promise<void> => wait(),
         };
-    }, []);
+        const resend = async (): Promise<void> => {
+            await wait();
+            confirmation.isConfirmed = true;
+        };
+
+        return { api: settings, resendConfirmation: resend };
+    }, [isEmailConfirmed]);
 
     return (
         <div className="mx-auto max-w-3xl px-4 py-10">
-            <TwoFactorSettings api={api} productName="Iveri HR" />
+            <TwoFactorSettings
+                api={api}
+                productName="Iveri HR"
+                onResendEmailConfirmation={isEmailConfirmed ? undefined : resendConfirmation}
+            />
         </div>
     );
 }
@@ -259,15 +275,16 @@ function WorkspacePreview({ variant }: Readonly<{ variant: string }>): React.JSX
 }
 
 /**
- * `?two-factor` (sign-in step), `?two-factor=unconfirmed`, `?two-factor=settings` and `?two-factor=workspace…`, in
+ * `?two-factor` (sign-in step), `?two-factor=unconfirmed`, `?two-factor=settings`, `?two-factor=settings-unconfirmed`
+ * and `?two-factor=workspace…`, in
  * English, Russian or Georgian.
  */
 export function TwoFactorPreview(): React.JSX.Element {
     const view = new URLSearchParams(window.location.search).get('two-factor') ?? '';
     let screen: React.JSX.Element;
 
-    if (view === 'settings') {
-        screen = <SettingsPreview />;
+    if (view.startsWith('settings')) {
+        screen = <SettingsPreview isEmailConfirmed={view !== 'settings-unconfirmed'} />;
     } else if (view.startsWith('workspace')) {
         screen = <WorkspacePreview variant={view} />;
     } else {

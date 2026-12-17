@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
+import { cn } from '../common/index.js';
 import { Badge } from '../component/Badge.js';
 import { Button } from '../component/Button.js';
 import { TextField } from '../component/Field.js';
@@ -35,6 +36,12 @@ interface TwoFactorSettingsProps {
     api: TwoFactorSettingsApi;
     /** Names the recovery-codes file and its first line. */
     productName: string;
+    /**
+     * Sends the link that confirms the person's email address again (identity's `POST /auth/me/email-confirmation`,
+     * through the app's BFF). Email codes can only be turned on for a confirmed address, so while it is not confirmed
+     * the panel offers this in their place. Absent, the panel only says the address must be confirmed first.
+     */
+    onResendEmailConfirmation?: () => Promise<void>;
 }
 
 type Mode =
@@ -76,7 +83,11 @@ const DONE_KEY: Readonly<Record<ConfirmAction | 'totp-on', string>> = {
  * Self-contained: it reads the status through `api.status` and reads it again after each change, so an app passes its
  * BFF's routes and nothing else. Strings are `web-shell`'s `shell.two-factor.*`.
  */
-export function TwoFactorSettings({ api, productName }: Readonly<TwoFactorSettingsProps>): React.JSX.Element {
+export function TwoFactorSettings({
+    api,
+    productName,
+    onResendEmailConfirmation,
+}: Readonly<TwoFactorSettingsProps>): React.JSX.Element {
     const { t, locale } = useTranslation();
     const [status, setStatus] = useState<TwoFactorStatus | null>(null);
     const [hasLoadFailed, setHasLoadFailed] = useState(false);
@@ -120,6 +131,26 @@ export function TwoFactorSettings({ api, productName }: Readonly<TwoFactorSettin
     useEffect(() => {
         if (doneKey !== null) statusLine.current?.focus();
     }, [doneKey]);
+
+    // The address is confirmed from a link in another tab or another app; coming back here reads the status again, so
+    // email codes are offered without a reload once it is.
+    const isAwaitingConfirmation = status !== null && !status.email.enabled && !status.email.available;
+
+    useEffect(() => {
+        if (!isAwaitingConfirmation) return undefined;
+
+        const reread = (): void => {
+            if (document.visibilityState !== 'hidden') void load();
+        };
+
+        window.addEventListener('focus', reread);
+        document.addEventListener('visibilitychange', reread);
+
+        return (): void => {
+            window.removeEventListener('focus', reread);
+            document.removeEventListener('visibilitychange', reread);
+        };
+    }, [isAwaitingConfirmation, load]);
 
     const open = (next: Mode): void => {
         setDoneKey(null);
@@ -165,10 +196,18 @@ export function TwoFactorSettings({ api, productName }: Readonly<TwoFactorSettin
                 onCancel={() => setMode({ name: 'idle' })}
                 onCodes={(codes) => setMode({ name: 'codes', codes, doneKey: DONE_KEY[mode.action] })}
                 onDone={() => finish(DONE_KEY[mode.action])}
+                onStale={() => finish(null)}
             />
         );
     } else {
-        body = <Overview status={status} locale={locale} onOpen={open} />;
+        body = (
+            <Overview
+                status={status}
+                locale={locale}
+                onOpen={open}
+                onResendEmailConfirmation={onResendEmailConfirmation}
+            />
+        );
     }
 
     return (
@@ -190,11 +229,14 @@ export function TwoFactorSettings({ api, productName }: Readonly<TwoFactorSettin
     );
 }
 
-function Overview({
-    status,
-    locale,
-    onOpen,
-}: Readonly<{ status: TwoFactorStatus; locale: string; onOpen: (mode: Mode) => void }>): React.JSX.Element {
+interface OverviewProps {
+    status: TwoFactorStatus;
+    locale: string;
+    onOpen: (mode: Mode) => void;
+    onResendEmailConfirmation?: () => Promise<void>;
+}
+
+function Overview({ status, locale, onOpen, onResendEmailConfirmation }: Readonly<OverviewProps>): React.JSX.Element {
     const { t } = useTranslation();
     const methodsOn = Number(status.totp.enabled) + Number(status.email.enabled);
     const isLastRequired = status.required && methodsOn === 1;
@@ -236,37 +278,47 @@ function Overview({
                         )
                     }
                 />
-                <MethodRow
-                    title={t('shell.two-factor.method.email')}
-                    isOn={status.email.enabled}
-                    detail={
-                        status.email.available || status.email.enabled
-                            ? t('shell.two-factor.settings.email.description')
-                            : t('shell.two-factor.settings.email.unavailable')
-                    }
-                    hint={status.email.enabled ? lastHint : undefined}
-                    action={
-                        status.email.enabled ? (
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={isLastRequired}
-                                onClick={() => onOpen({ name: 'confirm', action: 'email-off' })}
-                            >
-                                {t('shell.two-factor.turn-off')}
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={!status.email.available}
-                                onClick={() => onOpen({ name: 'confirm', action: 'email-on' })}
-                            >
-                                {t('shell.two-factor.turn-on')}
-                            </Button>
-                        )
-                    }
-                />
+                {status.email.enabled || status.email.available ? (
+                    <MethodRow
+                        title={t('shell.two-factor.method.email')}
+                        isOn={status.email.enabled}
+                        detail={t('shell.two-factor.settings.email.description')}
+                        hint={status.email.enabled ? lastHint : undefined}
+                        action={
+                            status.email.enabled ? (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={isLastRequired}
+                                    onClick={() => onOpen({ name: 'confirm', action: 'email-off' })}
+                                >
+                                    {t('shell.two-factor.turn-off')}
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => onOpen({ name: 'confirm', action: 'email-on' })}
+                                >
+                                    {t('shell.two-factor.turn-on')}
+                                </Button>
+                            )
+                        }
+                    />
+                ) : (
+                    // Identity refuses email codes for an unconfirmed address, so nothing here offers to turn them on:
+                    // the row says what comes first and, where the app can, offers the confirmation link again.
+                    <MethodRow
+                        title={t('shell.two-factor.method.email')}
+                        isOn={false}
+                        detail={t('shell.two-factor.settings.email.unavailable')}
+                        action={
+                            onResendEmailConfirmation === undefined ? null : (
+                                <ResendConfirmation onResend={onResendEmailConfirmation} />
+                            )
+                        }
+                    />
+                )}
                 {methodsOn > 0 && (
                     <MethodRow
                         title={t('shell.two-factor.recovery-codes.title')}
@@ -317,8 +369,67 @@ function MethodRow({
                 <p className="text-small text-muted">{detail}</p>
                 {hint !== undefined && <p className="text-small text-caution">{hint}</p>}
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">{action}</div>
+            {action !== null && <div className="flex max-w-full shrink-0 flex-wrap gap-2">{action}</div>}
         </li>
+    );
+}
+
+/** How long a sent confirmation link holds the button: identity sends at most one a minute and says nothing otherwise. */
+const CONFIRMATION_RESEND_COOLDOWN_SECONDS = 60;
+
+/** "Send the confirmation link again", with what happened under it. */
+function ResendConfirmation({ onResend }: Readonly<{ onResend: () => Promise<void> }>): React.JSX.Element {
+    const { t } = useTranslation();
+    const [isSending, setIsSending] = useState(false);
+    const [resultKey, setResultKey] = useState<string | null>(null);
+    const [hasFailed, setHasFailed] = useState(false);
+    const cooldown = useCountdown();
+
+    const send = (): void => {
+        if (isSending || cooldown.secondsLeft > 0) return;
+
+        setIsSending(true);
+        setResultKey(null);
+        onResend()
+            .then(
+                () => {
+                    setHasFailed(false);
+                    setResultKey('shell.two-factor.settings.email.resent');
+                    cooldown.start(CONFIRMATION_RESEND_COOLDOWN_SECONDS);
+                },
+                (error: unknown) => {
+                    const refusal = twoFactorRefusalOf(error);
+                    setHasFailed(true);
+                    setResultKey(
+                        refusal === 'rate-limited' || refusal === 'unavailable'
+                            ? TWO_FACTOR_REFUSAL_KEY[refusal]
+                            : 'shell.two-factor.settings.email.resend-failed',
+                    );
+                },
+            )
+            .finally(() => setIsSending(false));
+    };
+
+    return (
+        <div className="flex max-w-full flex-col items-start gap-1.5">
+            <Button
+                variant="secondary"
+                size="sm"
+                isLoading={isSending}
+                disabled={cooldown.secondsLeft > 0}
+                onClick={send}
+            >
+                {t('shell.two-factor.settings.email.resend')}
+            </Button>
+            {resultKey !== null && (
+                <p
+                    role={hasFailed ? 'alert' : 'status'}
+                    className={cn('max-w-72 text-small', hasFailed ? 'text-critical' : 'text-muted')}
+                >
+                    {t(resultKey)}
+                </p>
+            )}
+        </div>
     );
 }
 
@@ -329,6 +440,8 @@ interface ConfirmFormProps {
     onCancel: () => void;
     onCodes: (codes: readonly string[]) => void;
     onDone: () => void;
+    /** Identity refused email codes the status said were available: the address is no longer confirmed. */
+    onStale: () => void;
 }
 
 /** The change already happened elsewhere (another tab): nothing to do here but show the state as it is. */
@@ -342,6 +455,7 @@ function ConfirmForm({
     onCancel,
     onCodes,
     onDone,
+    onStale,
 }: Readonly<ConfirmFormProps>): React.JSX.Element {
     const { t } = useTranslation();
     const [password, setPassword] = useState('');
@@ -406,6 +520,8 @@ function ConfirmForm({
 
                 if (refusal !== null && ALREADY_DONE.has(refusal)) {
                     onDone();
+                } else if (action === 'email-on' && refusal === 'email-unavailable') {
+                    onStale();
                 } else if (refusal === 'password-incorrect') {
                     setPassword('');
                     setPasswordErrorKey(TWO_FACTOR_REFUSAL_KEY[refusal]);

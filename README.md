@@ -198,6 +198,24 @@ initialsOf  cn  FOCUS_RING
 table at a time. A config-driven table would mean rewriting every page that has one before any of
 it could ship.
 
+### Nothing scrolls sideways (0.39.0)
+
+A `Table`, a row of `Tabs` and `ProductShell`'s laptop bar each fit the width they are given, in every language:
+
+- **`Table` is a table only while it fits**, its text wrapped between words. Past that it hides the columns whose
+  `TableHeaderCell` says `priority="low"`, and each row gets a toggle opening their values in a line under it; when even
+  that does not fit, each row is a card, the `isPrimary` cell its title and every other value a "Column name: value"
+  line named from the header. `stackBelow` (`'40rem'`, `'600px'` or pixels) makes it cards below that container width
+  whatever it measures. An existing table needs no change; a low-priority column's cells must be `TableCell`s placed
+  directly in the row. The toggle's words are `web-shell`'s `shell.table.*` (English outside a `LocaleProvider`).
+- **`Tabs` and the bar keep what fits and put the rest under More** at the end, the selected tab or the current page
+  always in the row. The arrow keys, Home and End move between the tabs and More; More opens on Enter, Space or the
+  arrows, and Escape gives focus back to it. `Tabs` takes `moreLabel`, else `shell.more`, else "More".
+- **The theme no longer lets `main section > div` scroll sideways.** A hand-written `<table>` that relied on it now
+  overflows its card: use the kit's `Table`. A code block keeps `overflow-x: auto` of its own.
+
+`?layout` in the gallery (`pnpm preview`, `&lang=ru` or `&lang=ka`) draws all three at their longest.
+
 Three rules the components encode, each with a spec:
 
 - **A status badge always renders its label**, so the dot is an accelerator for scanning a column

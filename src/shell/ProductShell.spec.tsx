@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { fakeLayout, textWidth } from '../component/layout.spec-support.js';
 import { LocaleProvider } from '../i18n/LocaleProvider.js';
 
 import { fakeMatchMedia } from './match-media.spec-support.js';
@@ -40,6 +41,7 @@ const renderShell = (
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('ProductShell', () => {
@@ -148,5 +150,76 @@ describe('ProductShell', () => {
         renderShell(undefined, six, '/people');
 
         expect(within(phoneBar()).getByRole('button', { name: 'shell.more' }).className).toContain('text-accent');
+    });
+
+    describe('the laptop bar', () => {
+        const laptopBar = (): HTMLElement => screen.getAllByRole('navigation')[0];
+
+        /** A bar the given number of pixels wide; each destination ten pixels a character, `shell.more` 100. */
+        const layOutBar = (width: number): void => {
+            fakeLayout({ widthOf: textWidth, clientWidthOf: () => width });
+        };
+
+        it('keeps every destination while they fit, with no More', () => {
+            layOutBar(1000);
+            renderShell(undefined, six);
+
+            expect(within(laptopBar()).getAllByRole('link')).toHaveLength(6);
+            expect(within(laptopBar()).queryByRole('button', { name: 'shell.more' })).toBeNull();
+        });
+
+        it('puts the destinations that do not fit under More, in their order, and never scrolls', () => {
+            // home, hours, leave fit (40 + 50 + 50) beside More's 100 in 250; growth does not.
+            layOutBar(250);
+            renderShell(undefined, six);
+
+            const bar = laptopBar();
+
+            expect(bar.className).not.toContain('overflow-x-auto');
+            expect(
+                within(bar)
+                    .getAllByRole('link')
+                    .map((link) => link.textContent),
+            ).toEqual(['home', 'hours', 'leave']);
+
+            const more = within(bar).getByRole('button', { name: 'shell.more' });
+
+            expect(more.getAttribute('aria-expanded')).toBe('false');
+            fireEvent.keyDown(more, { key: 'ArrowDown' });
+            expect(more.getAttribute('aria-expanded')).toBe('true');
+            expect(document.activeElement?.textContent).toBe('growth');
+            expect(
+                within(bar)
+                    .getAllByRole('link')
+                    .slice(3)
+                    .map((link) => link.textContent),
+            ).toEqual(['growth', 'team', 'people']);
+
+            fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+            expect(document.activeElement?.textContent).toBe('team');
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+            expect(more.getAttribute('aria-expanded')).toBe('false');
+            expect(document.activeElement).toBe(more);
+        });
+
+        it('keeps the page a person is on in the bar, in place of the last one that fits', () => {
+            layOutBar(250);
+            renderShell(undefined, six, '/people');
+
+            expect(
+                within(laptopBar())
+                    .getAllByRole('link')
+                    .map((link) => link.textContent),
+            ).toEqual(['home', 'hours', 'people']);
+        });
+
+        it('marks More when something under it has a count', () => {
+            layOutBar(250);
+            renderShell(undefined, [...six.slice(0, 5), { to: '/inbox', label: 'inbox', icon: null, badge: 4 }]);
+
+            const more = within(laptopBar()).getByRole('button', { name: 'shell.more' });
+
+            expect(more.querySelector('.bg-accent.rounded-full')).not.toBeNull();
+        });
     });
 });

@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useRef, type KeyboardEvent } from 'react';
 
 import { cn } from '../common/index.js';
+import { LocaleContext } from '../i18n/locale.context.js';
 
 import { FOCUS_RING } from './Button.js';
+import { MoreMenu } from './MoreMenu.js';
+import { usePriorityRow } from './use-priority-row.js';
 
 interface Tab<TValue extends string> {
     value: TValue;
@@ -17,160 +20,183 @@ interface TabsProps<TValue extends string> {
     tabs: Tab<TValue>[];
     value: TValue;
     onChange: (value: TValue) => void;
+    /**
+     * What the button holding the tabs that do not fit says. Defaults to `web-shell`'s `shell.more` under a
+     * `LocaleProvider`, and to "More" outside one.
+     */
+    moreLabel?: string;
     className?: string;
 }
 
-/** Which edges of a sideways-scrolling row have more beyond them. */
-interface Overflow {
-    hasBefore: boolean;
-    hasAfter: boolean;
-}
+const tabClass = (isSelected: boolean): string =>
+    cn(
+        '-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 text-label font-medium',
+        'transition-colors duration-fast ease-standard',
+        FOCUS_RING,
+        isSelected
+            ? 'border-accent text-ink'
+            : 'border-transparent text-muted hover:border-line-strong hover:text-ink-soft',
+    );
 
-/** The fade on each edge that has more beyond it, standing in for the scrollbar the row hides. */
-const FADE: Readonly<Record<'none' | 'before' | 'after' | 'both', string>> = {
-    none: '',
-    before: '[mask-image:linear-gradient(to_right,transparent,black_2rem)]',
-    after: '[mask-image:linear-gradient(to_left,transparent,black_2rem)]',
-    both: '[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]',
-};
+const moreClass = cn(
+    '-mb-px inline-flex min-h-11 items-center gap-1 whitespace-nowrap border-b-2 border-transparent text-label font-medium',
+    'text-muted transition-colors duration-fast ease-standard hover:border-line-strong hover:text-ink-soft',
+    'aria-expanded:text-ink',
+    FOCUS_RING,
+);
 
-/** How far a row is from either end before it counts as there, so a fraction of a pixel draws no fade. */
-const EDGE_SLACK = 1;
-
-function measure(row: HTMLElement): Overflow {
-    return {
-        hasBefore: row.scrollLeft > EDGE_SLACK,
-        hasAfter: row.scrollLeft + row.clientWidth < row.scrollWidth - EDGE_SLACK,
-    };
-}
-
-/** Moves the row only, never the page: `scrollIntoView` would also scroll every ancestor. */
-function revealSelected(row: HTMLElement): void {
-    const selected = row.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (selected === null) return;
-
-    const start = selected.offsetLeft - row.offsetLeft;
-    const end = start + selected.offsetWidth;
-
-    if (start < row.scrollLeft) {
-        row.scrollLeft = start;
-    } else if (end > row.scrollLeft + row.clientWidth) {
-        row.scrollLeft = end - row.clientWidth;
-    }
+function TabCount({ count, isSelected }: Readonly<{ count: number; isSelected: boolean }>): React.JSX.Element {
+    return (
+        <span
+            className={cn(
+                'tabular rounded-full px-1.5 text-2xs',
+                isSelected ? 'bg-accent-soft text-accent' : 'bg-raised text-muted',
+            )}
+        >
+            {count}
+        </span>
+    );
 }
 
 /**
  * Sections of one page, on an underline.
  *
- * `SegmentedControl` narrows what a list shows; this moves between different content, and the two
- * looking alike would blur that. The row scrolls sideways rather than wrapping, because a second
- * line of tabs reads as a second set of tabs. On a phone that is the usual case, so the scrollbar
- * is hidden and an edge with more beyond it fades instead, and the selected tab is always scrolled
- * into the row: one opened from a link is otherwise off the screen with nothing saying it is there.
+ * `SegmentedControl` narrows what a list shows; this moves between different content, and the two looking alike would
+ * blur that. The tabs never wrap (a second line of tabs reads as a second set) and never scroll: those that fit stay in
+ * the row in their order, and the rest go under More at its end. The selected tab is always in the row, in place of the
+ * last one that fits. The arrow keys, Home and End move between the tabs in the row and More; Enter or Space opens one.
  */
 export function Tabs<TValue extends string>({
     label,
     tabs,
     value,
     onChange,
+    moreLabel,
     className,
 }: Readonly<TabsProps<TValue>>): React.JSX.Element {
-    const row = useRef<HTMLDivElement>(null);
-    const [overflow, setOverflow] = useState<Overflow>({ hasBefore: false, hasAfter: false });
+    const locale = useContext(LocaleContext);
+    const more = moreLabel ?? locale?.t('shell.more') ?? 'More';
+    const activeIndex = tabs.findIndex((tab) => tab.value === value);
+    const { rowRef, measureRef, layout } = usePriorityRow({
+        count: tabs.length,
+        activeIndex,
+        signature: tabs.map((tab) => `${tab.label}|${String(tab.count ?? '')}`).join('\n') + more,
+    });
+    const tablist = useRef<HTMLDivElement>(null);
+    const moreButton = useRef<HTMLButtonElement>(null);
+    const visible = layout.visible.flatMap((index) => tabs[index] ?? []);
+    const hidden = layout.hidden.flatMap((index) => tabs[index] ?? []);
 
-    // Watches the tabs as well as the row: a tab grows when its font arrives, after the first layout, and the row's own
-    // box does not change when it does. A new set of tabs is watched afresh.
-    const tabKey = tabs.map((tab) => tab.value).join('\n');
+    /** The tabs in the row and More, in the order the arrow keys move through them. */
+    const stops = (): HTMLElement[] => [
+        ...Array.from(tablist.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []),
+        ...(moreButton.current === null ? [] : [moreButton.current]),
+    ];
 
-    useEffect(() => {
-        const element = row.current;
-        if (element === null) return undefined;
+    const onArrow = (event: KeyboardEvent<HTMLElement>): void => {
+        const all = stops();
+        const current = all.indexOf(event.currentTarget);
+        let next: number | null = null;
 
-        const update = (): void => {
-            const next = measure(element);
+        if (event.key === 'ArrowRight') next = current + 1;
+        else if (event.key === 'ArrowLeft') next = current - 1;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = all.length - 1;
+        if (next === null) return;
 
-            setOverflow((current) =>
-                current.hasBefore === next.hasBefore && current.hasAfter === next.hasAfter ? current : next,
-            );
-        };
-        const onResize = (): void => {
-            revealSelected(element);
-            update();
-        };
-        // Absent only outside a browser, where nothing is laid out to overflow.
-        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
-
-        observer?.observe(element);
-        for (const tab of Array.from(element.children)) observer?.observe(tab);
-        element.addEventListener('scroll', update, { passive: true });
-        update();
-
-        return (): void => {
-            observer?.disconnect();
-            element.removeEventListener('scroll', update);
-        };
-    }, [tabKey]);
-
-    useEffect(() => {
-        if (row.current !== null) revealSelected(row.current);
-    }, [value]);
-
-    const fade =
-        overflow.hasBefore && overflow.hasAfter
-            ? 'both'
-            : overflow.hasBefore
-              ? 'before'
-              : overflow.hasAfter
-                ? 'after'
-                : 'none';
+        event.preventDefault();
+        all[(next + all.length) % all.length]?.focus();
+    };
 
     return (
-        <div
-            ref={row}
-            role="tablist"
-            aria-label={label}
-            className={cn(
-                'flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line',
-                '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-                FADE[fade],
-                className,
-            )}
-        >
-            {tabs.map((tab) => {
-                const isSelected = tab.value === value;
+        <div ref={rowRef} className={cn('relative flex min-w-0 items-end gap-6 border-b border-line', className)}>
+            <div
+                ref={tablist}
+                role="tablist"
+                aria-label={label}
+                aria-orientation="horizontal"
+                className="flex min-w-0 gap-6"
+            >
+                {visible.map((tab) => {
+                    const isSelected = tab.value === value;
 
-                return (
-                    <button
-                        key={tab.value}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                            onChange(tab.value);
-                        }}
-                        className={cn(
-                            '-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 text-label font-medium',
-                            'transition-colors duration-fast ease-standard',
-                            FOCUS_RING,
-                            isSelected
-                                ? 'border-accent text-ink'
-                                : 'border-transparent text-muted hover:border-line-strong hover:text-ink-soft',
-                        )}
-                    >
+                    return (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={isSelected}
+                            // One stop for the whole row: Tab reaches the selected tab, and the arrows the others.
+                            tabIndex={isSelected || activeIndex < 0 ? 0 : -1}
+                            onClick={() => {
+                                onChange(tab.value);
+                            }}
+                            onKeyDown={onArrow}
+                            className={tabClass(isSelected)}
+                        >
+                            {tab.label}
+                            {tab.count !== undefined && <TabCount count={tab.count} isSelected={isSelected} />}
+                        </button>
+                    );
+                })}
+            </div>
+            {hidden.length > 0 && (
+                <MoreMenu
+                    label={more}
+                    role="menu"
+                    triggerClassName={moreClass}
+                    triggerRef={moreButton}
+                    onTriggerKeyDown={(event) => {
+                        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') onArrow(event);
+                    }}
+                >
+                    {(close) =>
+                        hidden.map((tab) => (
+                            <li key={tab.value} role="none">
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    tabIndex={-1}
+                                    onClick={() => {
+                                        close();
+                                        onChange(tab.value);
+                                        // The chosen tab takes a place in the row; focus follows it there.
+                                        requestAnimationFrame(() => {
+                                            tablist.current
+                                                ?.querySelector<HTMLElement>('[aria-selected="true"]')
+                                                ?.focus();
+                                        });
+                                    }}
+                                    className={cn(
+                                        'flex min-h-11 w-full items-center gap-3 px-4 text-left text-label font-medium text-ink hover:bg-raised',
+                                        FOCUS_RING,
+                                    )}
+                                >
+                                    <span className="min-w-0 flex-1">{tab.label}</span>
+                                    {tab.count !== undefined && <TabCount count={tab.count} isSelected={false} />}
+                                </button>
+                            </li>
+                        ))
+                    }
+                </MoreMenu>
+            )}
+            <div
+                ref={measureRef}
+                aria-hidden
+                inert
+                className="pointer-events-none invisible absolute left-0 top-0 flex h-0 w-max gap-6 overflow-hidden"
+            >
+                {tabs.map((tab) => (
+                    <span key={tab.value} className={tabClass(tab.value === value)}>
                         {tab.label}
-                        {tab.count !== undefined && (
-                            <span
-                                className={cn(
-                                    'tabular rounded-full px-1.5 text-2xs',
-                                    isSelected ? 'bg-accent-soft text-accent' : 'bg-raised text-muted',
-                                )}
-                            >
-                                {tab.count}
-                            </span>
-                        )}
-                    </button>
-                );
-            })}
+                        {tab.count !== undefined && <TabCount count={tab.count} isSelected={tab.value === value} />}
+                    </span>
+                ))}
+                <span className={moreClass}>
+                    {more}
+                    <span className="inline-flex h-4 w-4" />
+                </span>
+            </div>
         </div>
     );
 }

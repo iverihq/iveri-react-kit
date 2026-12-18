@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { cn } from '../common/index.js';
 import { LONG_WORDS } from '../component/long-words.js';
+import { useMoreMenu } from '../component/use-more-menu.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { CommandPalette } from './CommandPalette.js';
@@ -14,7 +15,7 @@ import {
     type ShellNavSection,
     type ShellUser,
 } from './shell-navigation.js';
-import { useCloseOnWideScreen } from './use-close-on-wide-screen.js';
+import { useCloseOnWideScreen, useIsWideScreen } from './use-close-on-wide-screen.js';
 import { UserMenu, type UserMenuLink } from './UserMenu.js';
 
 const COLLAPSED_KEY = 'iveri.shell.collapsed';
@@ -152,33 +153,23 @@ export function AdminShell({
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
-    const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
+    const shell = useRef<HTMLDivElement>(null);
+    const sidebar = useRef<HTMLElement>(null);
     const menuButton = useRef<HTMLButtonElement>(null);
     const active = findActiveItem(sections, pathname);
-    const closeDrawer = useCallback((): void => {
-        setIsDrawerOpen(false);
-    }, []);
+    // On a phone the sidebar is a drawer over the page, so a dialog: focus goes into it however it was opened, Tab and
+    // Shift+Tab go round inside it, and Escape closes it from anywhere, giving focus back to the menu button. A dialog
+    // opened over it (the command palette) takes its own Escape first. Scoped to the page it was opened on.
+    const drawer = useMoreMenu({ root: shell, list: sidebar, trigger: menuButton, kind: 'dialog', scope: pathname });
+    const isDrawerOpen = drawer.isOpen;
+    const isWide = useIsWideScreen();
+    // Closed on a phone, the drawer sits off screen: out of the tab order and out of what a screen reader reads, or Tab
+    // walks a dozen invisible links before it reaches the menu button.
+    const isDrawerHidden = !isWide && !isDrawerOpen;
+    const isDrawerDialog = !isWide && isDrawerOpen;
 
-    useCloseOnWideScreen(isDrawerOpen, closeDrawer);
-
-    useEffect(() => {
-        if (!isDrawerOpen) return undefined;
-
-        const onKeyDown = (event: KeyboardEvent): void => {
-            // A dialog opened over the drawer (the command palette) takes its own Escape first.
-            if (event.key !== 'Escape' || event.defaultPrevented) return;
-
-            setIsDrawerOpen(false);
-            menuButton.current?.focus();
-        };
-
-        document.addEventListener('keydown', onKeyDown);
-
-        return (): void => {
-            document.removeEventListener('keydown', onKeyDown);
-        };
-    }, [isDrawerOpen]);
+    useCloseOnWideScreen(isDrawerOpen, drawer.close);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent): void => {
@@ -204,29 +195,43 @@ export function AdminShell({
     }
 
     return (
-        <div className="min-h-full bg-canvas text-ink">
+        <div ref={shell} className="min-h-full bg-canvas text-ink">
             {isDrawerOpen && (
                 <button
                     type="button"
                     aria-label={t('shell.close')}
+                    tabIndex={-1}
                     onClick={() => {
-                        setIsDrawerOpen(false);
+                        drawer.close();
+                        menuButton.current?.focus();
                     }}
                     className="fixed inset-0 z-30 animate-fade-in bg-ink/40 lg:hidden"
                 />
             )}
             <aside
+                ref={sidebar}
+                id={drawer.listId}
+                inert={isDrawerHidden}
+                aria-hidden={isDrawerHidden ? true : undefined}
+                role={isDrawerDialog ? 'dialog' : undefined}
+                aria-modal={isDrawerDialog ? true : undefined}
+                aria-label={isDrawerDialog ? t('shell.menu') : undefined}
+                onKeyDown={isDrawerDialog ? drawer.onListKeyDown : undefined}
                 className={cn(
                     'fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-hero text-hero-ink',
-                    'transition-[width,transform] duration-normal ease-standard',
+                    'duration-normal ease-standard',
+                    // Closing, it is hidden only once it has slid away; opening, it is drawn at once so focus can land.
+                    isDrawerOpen
+                        ? 'translate-x-0 transition-[width,transform]'
+                        : 'max-lg:invisible -translate-x-full transition-[width,transform,visibility] lg:translate-x-0',
                     isCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-64',
-                    isDrawerOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
                 )}
             >
                 <Link
                     to={homePath}
                     className={cn(
                         'flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4',
+                        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold',
                         isCollapsed && 'lg:justify-center lg:px-0',
                     )}
                 >
@@ -265,9 +270,7 @@ export function AdminShell({
                                     key={item.to}
                                     item={item}
                                     isCollapsed={isCollapsed}
-                                    onNavigate={() => {
-                                        setIsDrawerOpen(false);
-                                    }}
+                                    onNavigate={drawer.close}
                                 />
                             ))}
                         </div>
@@ -300,9 +303,9 @@ export function AdminShell({
                         type="button"
                         aria-label={t('shell.menu')}
                         aria-expanded={isDrawerOpen}
-                        onClick={() => {
-                            setIsDrawerOpen(true);
-                        }}
+                        aria-haspopup="dialog"
+                        aria-controls={drawer.listId}
+                        onClick={drawer.onTriggerClick}
                         className="-ml-1.5 flex h-10 w-10 items-center justify-center rounded-control text-muted transition-colors duration-fast hover:bg-raised hover:text-ink lg:hidden"
                     >
                         <MenuIcon />

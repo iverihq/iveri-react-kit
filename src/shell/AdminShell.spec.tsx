@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -183,12 +184,129 @@ describe('AdminShell', () => {
         renderShell();
         const menu = screen.getByRole('button', { name: 'shell.menu' });
         fireEvent.click(menu);
+        expect(screen.getByRole('button', { name: 'shell.close' })).toBeTruthy();
 
         act(() => media.resize(true));
         expect(menu.getAttribute('aria-expanded')).toBe('false');
+        // No overlay left over the page, and the sidebar is the laptop's again: in place, readable, not a dialog.
+        expect(screen.queryByRole('button', { name: 'shell.close' })).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sidebar().hasAttribute('inert')).toBe(false);
+        expect(screen.getByRole('link', { name: /Customers/u })).toBeTruthy();
 
         // Back to a phone, the drawer does not come back by itself.
         act(() => media.resize(false));
         expect(menu.getAttribute('aria-expanded')).toBe('false');
+        expect(sidebar().hasAttribute('inert')).toBe(true);
+    });
+
+    describe('the phone drawer by keyboard', () => {
+        it('keeps its links out of reach while it is closed', () => {
+            fakeMatchMedia(false);
+            renderShell();
+
+            expect(sidebar().hasAttribute('inert')).toBe(true);
+            expect(sidebar().getAttribute('aria-hidden')).toBe('true');
+            expect(screen.queryByRole('link', { name: /Customers/u })).toBeNull();
+            // The first stop for Tab is the menu button, not a link drawn off screen.
+            expect(tabOrder()[0]).toBe(screen.getByRole('button', { name: 'shell.menu' }));
+        });
+
+        it('leaves the laptop sidebar alone', () => {
+            fakeMatchMedia(true);
+            renderShell();
+
+            expect(sidebar().hasAttribute('inert')).toBe(false);
+            expect(sidebar().hasAttribute('aria-hidden')).toBe(false);
+            expect(screen.getByRole('link', { name: /Customers/u })).toBeTruthy();
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        it('takes focus into the drawer when it opens, as a dialog', async () => {
+            fakeMatchMedia(false);
+            renderShell();
+            const user = userEvent.setup();
+
+            await user.click(screen.getByRole('button', { name: 'shell.menu' }));
+
+            const drawer = screen.getByRole('dialog', { name: 'shell.menu' });
+            expect(drawer.contains(document.activeElement)).toBe(true);
+            expect(document.activeElement).toBe(entries(drawer)[0]);
+        });
+
+        it('opens from the keyboard with focus inside', async () => {
+            fakeMatchMedia(false);
+            renderShell();
+            const user = userEvent.setup();
+
+            screen.getByRole('button', { name: 'shell.menu' }).focus();
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+        });
+
+        it('keeps Tab and Shift+Tab inside the drawer', async () => {
+            fakeMatchMedia(false);
+            renderShell();
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'shell.menu' }));
+            const all = entries(screen.getByRole('dialog'));
+            const first = all[0];
+            const last = all.at(-1);
+
+            last?.focus();
+            await user.tab();
+            expect(document.activeElement).toBe(first);
+
+            await user.tab({ shift: true });
+            expect(document.activeElement).toBe(last);
+        });
+
+        it('gives focus back to the menu button when the overlay closes it', async () => {
+            fakeMatchMedia(false);
+            renderShell();
+            const user = userEvent.setup();
+            const menu = screen.getByRole('button', { name: 'shell.menu' });
+            await user.click(menu);
+
+            await user.click(screen.getByRole('button', { name: 'shell.close' }));
+
+            expect(menu.getAttribute('aria-expanded')).toBe('false');
+            expect(document.activeElement).toBe(menu);
+            expect(sidebar().hasAttribute('inert')).toBe(true);
+        });
+
+        it('closes when a place is chosen from it', async () => {
+            fakeMatchMedia(false);
+            renderShell();
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'shell.menu' }));
+
+            await user.click(within(screen.getByRole('dialog')).getByRole('link', { name: /Customers/u }));
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(screen.getByRole('button', { name: 'shell.menu' }).getAttribute('aria-expanded')).toBe('false');
+        });
     });
 });
+
+/** The sidebar, found whatever role it has at the moment; while it is hidden it has none a query would match. */
+function sidebar(): HTMLElement {
+    const element = document.querySelector('aside');
+
+    if (element === null) throw new Error('No sidebar');
+
+    return element;
+}
+
+/**
+ * What Tab can reach, in order. jsdom and user-event do not know `inert`, which a browser honours by taking the whole
+ * subtree out of the tab order, so it is applied here.
+ */
+function tabOrder(): HTMLElement[] {
+    return entries(document.body).filter((element) => element.closest('[inert]') === null);
+}
+
+function entries(drawer: HTMLElement): HTMLElement[] {
+    return Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+}

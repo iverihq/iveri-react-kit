@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 /** Where both shells stop drawing their phone navigation: Tailwind's `lg`, which the shells' classes use. */
 export const WIDE_SCREEN_QUERY = '(min-width: 64rem)';
@@ -30,4 +30,28 @@ export function useCloseOnWideScreen(isOpen: boolean, close: () => void): void {
             query.removeEventListener('change', onChange);
         };
     }, [isOpen, close]);
+}
+
+function subscribeToWidth(onChange: () => void): () => void {
+    if (typeof window.matchMedia !== 'function') return (): void => undefined;
+
+    const query = window.matchMedia(WIDE_SCREEN_QUERY);
+
+    query.addEventListener('change', onChange);
+
+    return (): void => {
+        query.removeEventListener('change', onChange);
+    };
+}
+
+/**
+ * Whether the window is past `lg`, where the shells draw their navigation in place rather than behind a menu button.
+ * Without `matchMedia` (no browser) it answers yes, so nothing is hidden from a page that cannot open a menu.
+ */
+export function useIsWideScreen(): boolean {
+    return useSyncExternalStore(
+        subscribeToWidth,
+        () => typeof window.matchMedia !== 'function' || window.matchMedia(WIDE_SCREEN_QUERY).matches,
+        () => true,
+    );
 }

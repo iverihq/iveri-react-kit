@@ -417,3 +417,22 @@ nothing in the shell, a `Table` or `Tabs` does. **This supersedes "A row of tabs
   1280 in en, ru and ka: `scrollWidth` equals `clientWidth` for the page, the bar, the tabs and the table at each.
 - **Seven hand-written `<table>`s leaned on the removed theme rule** (hr-tenant-admin-web 3, gym-tenant-admin-web 1,
   gym-web 1, chat-docs-web 2); they move to the kit's `Table` in the roll-out round.
+
+## The phone bar's More is a dialog the keyboard can use (2026-12-18)
+
+Enter on the phone bar's More opened the sheet and left focus on the button, so a keyboard user could not reach a place
+in it (found in the 0.39 walks). The sheet now runs on **`useMoreMenu` (`component/use-more-menu.ts`)**, the keys
+`MoreMenu` already had, pulled out so the bar, `Tabs` and the sheet share one implementation.
+
+- **`kind: 'popup'`** (the laptop bar and `Tabs`, unchanged): a pointer opens it with focus left on the button, Tab out
+  closes it.
+- **`kind: 'dialog'`** (the phone sheet): `role="dialog"`, `aria-modal`, named More, the button `aria-haspopup="dialog"`.
+  It opens with focus on its first place however it was opened (a tap draws no ring, since `:focus-visible` follows the
+  pointer), Tab and Shift+Tab go round inside it, Escape closes it from anywhere and gives focus back to More. Enter, Space
+  and Down open it at the first place, Up at the last; Up, Down, Home and End move. Choosing a place closes it; focus
+  then goes where the app's navigation puts it, as with the laptop bar.
+- **`scope`** keeps the old rule that the sheet is open only on the page it was opened on, without an effect.
+- **`FOCUS_RING_INSET`**: More's lists are `overflow-hidden` for their rounded corners, which clipped `FOCUS_RING`'s outer
+  ring away, so a focused entry looked like any other, in the laptop bar's and `Tabs`' More too. Their entries draw the
+  ring inside.
+- Walked in the gallery's `?layout` at 375 in ka and ru with real key presses, and the laptop bar at 1024.

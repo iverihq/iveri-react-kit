@@ -45,6 +45,13 @@ export const FOCUS_RING =
     'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 /**
+ * The same ring drawn inside the element, for an entry of a list that clips its edges: More's lists are
+ * `overflow-hidden` for their rounded corners, which cut the outer ring away and left the focused entry unmarked.
+ */
+export const FOCUS_RING_INSET =
+    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+
+/**
  * Sizes.
  *
  * `md` is 40px and `sm` is 36px, where both used to be 44px — which is why they looked

@@ -3,7 +3,7 @@ import { useContext, useRef, type KeyboardEvent } from 'react';
 import { cn } from '../common/index.js';
 import { LocaleContext } from '../i18n/locale.context.js';
 
-import { FOCUS_RING } from './Button.js';
+import { FOCUS_RING, FOCUS_RING_INSET } from './Button.js';
 import { MoreMenu } from './MoreMenu.js';
 import { usePriorityRow } from './use-priority-row.js';
 
@@ -169,7 +169,7 @@ export function Tabs<TValue extends string>({
                                     }}
                                     className={cn(
                                         'flex min-h-11 w-full items-center gap-3 px-4 text-left text-label font-medium text-ink hover:bg-raised',
-                                        FOCUS_RING,
+                                        FOCUS_RING_INSET,
                                     )}
                                 >
                                     <span className="min-w-0 flex-1">{tab.label}</span>

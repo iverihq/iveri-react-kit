@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -150,6 +151,92 @@ describe('ProductShell', () => {
         renderShell(undefined, six, '/people');
 
         expect(within(phoneBar()).getByRole('button', { name: 'shell.more' }).className).toContain('text-accent');
+    });
+
+    describe('the phone bar’s More, from the keyboard', () => {
+        const openWith = async (
+            key: string,
+        ): Promise<{ more: HTMLElement; user: ReturnType<typeof userEvent.setup> }> => {
+            const user = userEvent.setup();
+            renderShell(undefined, six);
+            const more = within(phoneBar()).getByRole('button', { name: 'shell.more' });
+
+            more.focus();
+            await user.keyboard(key);
+
+            return { more, user };
+        };
+
+        it('is a dialog named More that the button says it opens', async () => {
+            const { more } = await openWith('{Enter}');
+            const sheet = within(phoneBar()).getByRole('dialog', { name: 'shell.more' });
+
+            expect(more.getAttribute('aria-haspopup')).toBe('dialog');
+            expect(more.getAttribute('aria-controls')).toBe(sheet.id);
+            expect(sheet.getAttribute('aria-modal')).toBe('true');
+        });
+
+        it.each(['{Enter}', ' '])('opens on %s with focus on the first place in it', async (key) => {
+            await openWith(key);
+
+            expect(document.activeElement?.textContent).toBe('team');
+        });
+
+        it('opens at the last place on Up, and the arrows, Home and End move', async () => {
+            const { user } = await openWith('{ArrowUp}');
+
+            expect(document.activeElement?.textContent).toBe('people');
+            await user.keyboard('{ArrowDown}');
+            expect(document.activeElement?.textContent).toBe('team');
+            await user.keyboard('{ArrowUp}');
+            expect(document.activeElement?.textContent).toBe('people');
+            await user.keyboard('{Home}');
+            expect(document.activeElement?.textContent).toBe('team');
+            await user.keyboard('{End}');
+            expect(document.activeElement?.textContent).toBe('people');
+        });
+
+        it('keeps Tab and Shift+Tab inside it while it is open', async () => {
+            const { more, user } = await openWith('{Enter}');
+
+            await user.tab();
+            expect(document.activeElement?.textContent).toBe('people');
+            await user.tab();
+            expect(document.activeElement?.textContent).toBe('team');
+            await user.tab({ shift: true });
+            expect(document.activeElement?.textContent).toBe('people');
+            expect(more.getAttribute('aria-expanded')).toBe('true');
+        });
+
+        it('closes on Escape and gives focus back to More', async () => {
+            const { more, user } = await openWith('{Enter}');
+
+            await user.keyboard('{Escape}');
+            expect(more.getAttribute('aria-expanded')).toBe('false');
+            expect(document.activeElement).toBe(more);
+        });
+
+        it('opens the place chosen with Enter and closes', async () => {
+            const { more, user } = await openWith('{Enter}');
+
+            await user.keyboard('{ArrowDown}{Enter}');
+            expect(more.getAttribute('aria-expanded')).toBe('false');
+            expect(more.className).toContain('text-accent');
+        });
+
+        it('draws its focus ring inside each place, where the sheet’s rounded edge cannot clip it', async () => {
+            await openWith('{Enter}');
+
+            expect(document.activeElement?.className).toContain('focus-visible:ring-inset');
+        });
+
+        it('moves focus into it on a tap as well', async () => {
+            const user = userEvent.setup();
+            renderShell(undefined, six);
+
+            await user.click(within(phoneBar()).getByRole('button', { name: 'shell.more' }));
+            expect(document.activeElement?.textContent).toBe('team');
+        });
     });
 
     describe('the laptop bar', () => {

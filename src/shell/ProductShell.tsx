@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { cn } from '../common/index.js';
-import { FOCUS_RING } from '../component/Button.js';
+import { FOCUS_RING, FOCUS_RING_INSET } from '../component/Button.js';
 import { LONG_WORDS } from '../component/long-words.js';
 import { MoreMenu } from '../component/MoreMenu.js';
+import { useMoreMenu } from '../component/use-more-menu.js';
 import { usePriorityRow } from '../component/use-priority-row.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
@@ -178,7 +179,7 @@ function BarNav({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.Eleme
                                         className={({ isActive }) =>
                                             cn(
                                                 'flex min-h-11 items-center gap-3 px-4 text-label font-medium',
-                                                FOCUS_RING,
+                                                FOCUS_RING_INSET,
                                                 isActive ? 'bg-accent-soft text-accent' : 'text-ink hover:bg-raised',
                                             )
                                         }
@@ -262,73 +263,62 @@ function MoreIcon(): React.JSX.Element {
 function PhoneTabs({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.Element {
     const { t } = useTranslation();
     const { pathname } = useLocation();
-    // Kept as the page it was opened on, so going somewhere else closes it without an effect: a page opened from the
-    // sheet is not covered by it.
-    const [openOn, setOpenOn] = useState<string | null>(null);
-    const isMoreOpen = openOn === pathname;
     const root = useRef<HTMLElement>(null);
+    const sheet = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
     const hasMore = items.length > MAX_PHONE_TABS;
     const tabs = hasMore ? items.slice(0, MAX_PHONE_TABS - 1) : items;
     const rest = hasMore ? items.slice(MAX_PHONE_TABS - 1) : [];
     const active = findActiveItem([{ items }], pathname);
     // More reads as where you are when the page you are on is one of the places it holds.
     const isInMore = active !== null && rest.some((item) => item.to === active.item.to);
-    const closeMore = useCallback((): void => {
-        setOpenOn(null);
-    }, []);
+    // A sheet over the page, so a dialog: focus goes into it however it was opened and Tab stays there until it closes.
+    // Scoped to the page it was opened on, so a page opened from it closes it without an effect.
+    const more = useMoreMenu({ root, list: sheet, trigger, kind: 'dialog', scope: pathname });
+    const isMoreOpen = more.isOpen;
 
-    useCloseOnWideScreen(isMoreOpen, closeMore);
-
-    useEffect(() => {
-        if (!isMoreOpen) return undefined;
-
-        const onPointerDown = (event: PointerEvent): void => {
-            if (!root.current?.contains(event.target as Node)) setOpenOn(null);
-        };
-        const onKeyDown = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') setOpenOn(null);
-        };
-
-        document.addEventListener('pointerdown', onPointerDown);
-        document.addEventListener('keydown', onKeyDown);
-
-        return (): void => {
-            document.removeEventListener('pointerdown', onPointerDown);
-            document.removeEventListener('keydown', onKeyDown);
-        };
-    }, [isMoreOpen]);
+    useCloseOnWideScreen(isMoreOpen, more.close);
 
     return (
         <nav
             ref={root}
             aria-label={t('shell.section.workspace')}
+            onBlur={more.onRootBlur}
             className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden"
         >
             {isMoreOpen && (
-                <ul
-                    id="product-shell-more"
-                    className="absolute inset-x-3 bottom-full mb-2 overflow-hidden rounded-card border border-line bg-surface py-1 shadow-lg"
+                <div
+                    ref={sheet}
+                    id={more.listId}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('shell.more')}
+                    onKeyDown={more.onListKeyDown}
+                    className="absolute inset-x-3 bottom-full mb-2 overflow-hidden rounded-card border border-line bg-surface shadow-lg"
                 >
-                    {rest.map((item) => (
-                        <li key={item.to}>
-                            <NavLink
-                                to={item.to}
-                                end={item.end}
-                                className={({ isActive }) =>
-                                    cn(
-                                        'flex min-h-12 items-center gap-3 px-4 text-label font-medium',
-                                        FOCUS_RING,
-                                        isActive ? 'bg-accent-soft text-accent' : 'text-ink hover:bg-raised',
-                                    )
-                                }
-                            >
-                                {item.icon}
-                                <span className="min-w-0 flex-1">{item.label}</span>
-                                {item.badge !== undefined && <NavBadge>{item.badge}</NavBadge>}
-                            </NavLink>
-                        </li>
-                    ))}
-                </ul>
+                    <ul className="py-1">
+                        {rest.map((item) => (
+                            <li key={item.to}>
+                                <NavLink
+                                    to={item.to}
+                                    end={item.end}
+                                    onClick={more.close}
+                                    className={({ isActive }) =>
+                                        cn(
+                                            'flex min-h-12 items-center gap-3 px-4 text-label font-medium',
+                                            FOCUS_RING_INSET,
+                                            isActive ? 'bg-accent-soft text-accent' : 'text-ink hover:bg-raised',
+                                        )
+                                    }
+                                >
+                                    {item.icon}
+                                    <span className="min-w-0 flex-1">{item.label}</span>
+                                    {item.badge !== undefined && <NavBadge>{item.badge}</NavBadge>}
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
             <div
                 className="grid"
@@ -342,12 +332,13 @@ function PhoneTabs({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.El
                 ))}
                 {hasMore && (
                     <button
+                        ref={trigger}
                         type="button"
                         aria-expanded={isMoreOpen}
-                        aria-controls="product-shell-more"
-                        onClick={() => {
-                            setOpenOn(isMoreOpen ? null : pathname);
-                        }}
+                        aria-controls={isMoreOpen ? more.listId : undefined}
+                        aria-haspopup="dialog"
+                        onClick={more.onTriggerClick}
+                        onKeyDown={more.onTriggerKeyDown}
                         className={tabClass(isMoreOpen || isInMore)}
                     >
                         <span className="relative">

@@ -436,3 +436,26 @@ in it (found in the 0.39 walks). The sheet now runs on **`useMoreMenu` (`compone
   ring away, so a focused entry looked like any other, in the laptop bar's and `Tabs`' More too. Their entries draw the
   ring inside.
 - Walked in the gallery's `?layout` at 375 in ka and ru with real key presses, and the laptop bar at 1024.
+
+## `AdminShell`'s phone drawer is a dialog, and out of reach while closed (2026-12-19)
+
+Closed on a phone, the drawer only slid off screen: Tab walked every sidebar link (at x = −288) before reaching the menu
+button, and a screen reader read them. Opening it left focus on the menu button. It now runs on **`useMoreMenu` with
+`kind: 'dialog'`**, as the phone bar's More does, rather than a second focus trap.
+
+- **Closed below `lg`: `inert` and `aria-hidden`**, plus `max-lg:invisible` once it has slid away (visibility joins the
+  transition only when closing, so on opening it is drawn at once and focus can land). Whether the window is past `lg`
+  is `useIsWideScreen` (`use-close-on-wide-screen.ts`, `useSyncExternalStore` over the same `(min-width: 64rem)`); with
+  no `matchMedia` it answers wide, so nothing is hidden. The laptop sidebar is never inert and never a dialog.
+- **Open below `lg`: `role="dialog"`, `aria-modal`, named by `shell.menu`**; the menu button has `aria-haspopup="dialog"`
+  and `aria-controls`. Focus goes to its first entry (the home link, which now draws the gold ring), Tab and Shift+Tab go
+  round inside, the arrows, Home and End move, Escape closes it from anywhere and gives focus back to the menu button.
+  A press on the overlay does the same; choosing a place closes it and leaves focus to the app's navigation.
+- **`useMoreMenu` skips an entry that is not drawn** (`checkVisibility()`, where the browser has it): the drawer's
+  collapse button is `hidden lg:flex`, and a Tab wrapping onto it left focus where it was.
+- **The resize defect was the browser pane, not the kit.** 0.37's `useCloseOnWideScreen` already closes the drawer past
+  `lg`; a hidden Browser pane runs no rendering frames, and `matchMedia` change events and CSS transitions only fire in a
+  frame, so the drawer looked stuck at 1280 until one ran. After one `requestAnimationFrame` it closes, the overlay goes
+  and the sidebar is in place. There is no scroll lock to clear: the shell sets none.
+- **jsdom and user-event ignore `inert`**, so the specs read the tab order with inert subtrees left out, as a browser
+  does. Walked in the gallery's `?shell=admin` at 375 and 1280 with real key presses and a live resize.

@@ -11,8 +11,14 @@ import {
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
+/**
+ * The entries focus moves through. One not drawn at this width (`hidden lg:flex`) is skipped: focusing it does nothing,
+ * so a Tab wrapping onto it would leave focus where it was. Outside a browser everything counts as drawn.
+ */
 function entriesOf(list: HTMLElement | null): HTMLElement[] {
-    return Array.from(list?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    return Array.from(list?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(
+        (entry) => typeof entry.checkVisibility !== 'function' || entry.checkVisibility(),
+    );
 }
 
 /** Which entry takes focus once the list is drawn: the first, the last, or none. */

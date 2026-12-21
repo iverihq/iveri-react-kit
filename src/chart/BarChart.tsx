@@ -103,17 +103,21 @@ export function BarChart({
                     ))}
                 </div>
             </div>
-            <table className="sr-only">
-                <caption>{caption}</caption>
-                <tbody>
-                    {data.map((datum) => (
-                        <tr key={datum.title ?? datum.label}>
-                            <th scope="row">{datum.title ?? datum.label}</th>
-                            <td>{formatValue(datum.value)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {/* Hidden by a box around it: a table ignores a width narrower than its content, so `sr-only` on the
+                table itself left it as wide as its longest row and made a phone's page scroll sideways. */}
+            <div className="sr-only">
+                <table>
+                    <caption>{caption}</caption>
+                    <tbody>
+                        {data.map((datum) => (
+                            <tr key={datum.title ?? datum.label}>
+                                <th scope="row">{datum.title ?? datum.label}</th>
+                                <td>{formatValue(datum.value)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </figure>
     );
 }

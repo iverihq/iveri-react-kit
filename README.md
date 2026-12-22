@@ -440,8 +440,7 @@ formatNumber(0.125, locale, { style: 'percent', maximumFractionDigits: 1 }); // 
 
 - `formatDate` takes the options of `Intl.DateTimeFormat`, so a call swaps in place. An option it has no Georgian for is a
   type error, and a `RangeError` in every language where the types were bypassed.
-- **`hour12: false` becomes `hourCycle: 'h23'`.** It is refused because it is not the same thing: in English it writes
-  midnight as `24:00`.
+- **`hour12: false` becomes `hourCycle: 'h23'`**, which writes the same text. The helper takes one spelling of it.
 - `formatDateRange` replaces `formatRange`, for whole days: `dateStyle: 'medium'`, or `day: 'numeric', month: 'short'`. One
   day reads as that day, so the caller needs no `if`.
 - `formatUnit(value, unit, locale)` replaces `style: 'unit'`. The units are bytes to terabytes, milliseconds to days, metres,

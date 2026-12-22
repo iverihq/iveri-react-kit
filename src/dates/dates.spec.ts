@@ -253,7 +253,7 @@ describe('what it has no Georgian for', () => {
                 () => formatDate(0, locale, { timeStyle: 'short', timeZoneName: 'short' }),
                 // @ts-expect-error the zone's name in full, which is formatZoneName
                 () => formatDate(0, locale, { hour: '2-digit', minute: '2-digit', timeZoneName: 'long' }),
-                // @ts-expect-error hourCycle: 'h23' says it, and never writes midnight as 24:00
+                // @ts-expect-error hourCycle: 'h23' says the same, and one spelling is enough
                 () => formatDate(0, locale, { hour: '2-digit', minute: '2-digit', hour12: false }),
                 // @ts-expect-error a longer style
                 () => formatDate(0, locale, { timeStyle: 'long' }),

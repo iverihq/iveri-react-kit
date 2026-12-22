@@ -14,7 +14,7 @@ The Iveri design foundation and the shared React primitives every panel is built
                             realtime gateway that survives a stale token. `socket.io-client`
                             and `@iveri/contracts` are optional peers. It reaches nothing else,
                             React included, so a React Native app takes it too
-@iveri/react-kit/dates      formatDate, formatRelativeTime and formatMoney, right in Georgian in every
+@iveri/react-kit/dates      dates, ranges, relative time, numbers, units and money, right in Georgian in every
                             browser. Reaches no package: no React, no DOM
 @iveri/react-kit/theme-check
                             findUnknownThemeClasses, for an app's spec: the colour and
@@ -428,15 +428,28 @@ Chrome has no Georgian data and answers `Intl` in American English (`Dec 22, 202
 and "3 hours ago" through this entry, never through `Intl` directly:
 
 ```ts
-import { formatDate, formatRelativeTime } from '@iveri/react-kit/dates';
+import { formatDate, formatDateRange, formatNumber, formatRelativeTime, formatUnit } from '@iveri/react-kit/dates';
 
 formatDate(order.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }); // 22 დეკ. 2026, 19:04
 formatDate('2027-01-08', locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }); // 8 იანვარი
 formatRelativeTime(-3, 'hour', locale); // 3 საათის წინ
+formatDateRange('2027-01-01', '2027-01-02', locale, { dateStyle: 'medium', timeZone: 'UTC' }); // 1–2 იან, 2027
+formatUnit(1.5, 'kilometer', locale); // 1,5 კმ
+formatNumber(0.125, locale, { style: 'percent', maximumFractionDigits: 1 }); // 12,5%
 ```
 
 - `formatDate` takes the options of `Intl.DateTimeFormat`, so a call swaps in place. An option it has no Georgian for is a
   type error, and a `RangeError` in every language where the types were bypassed.
+- **`hour12: false` becomes `hourCycle: 'h23'`.** It is refused because it is not the same thing: in English it writes
+  midnight as `24:00`.
+- `formatDateRange` replaces `formatRange`, for whole days: `dateStyle: 'medium'`, or `day: 'numeric', month: 'short'`. One
+  day reads as that day, so the caller needs no `if`.
+- `formatUnit(value, unit, locale)` replaces `style: 'unit'`. The units are bytes to terabytes, milliseconds to days, metres,
+  kilometres and kilograms, `short` (the default) or `long`. `formatNumber` replaces every other `Intl.NumberFormat`: decimals
+  and percentages. Both take the fraction digits.
+- A time names its zone with `timeZoneName: 'short'` beside an hour and minutes (`07:05 GMT-5`). `formatZoneName(zone, locale)`
+  is the zone alone: `Georgia Standard Time`, in Georgian too, where any other zone says its offset (`GMT+1`).
+- Numbers inside a translated sentence (`#`, `{total, number}`) are Georgian on their own, through `LocaleProvider`.
 - Georgian comes from the package's own table everywhere, so a page built by Node and opened in Chrome holds one text.
   Other languages are `Intl` unchanged.
 - `formatRelativeTime` leaves the choice of unit to the app. `formatMoney` is the root's own function, exported here too.

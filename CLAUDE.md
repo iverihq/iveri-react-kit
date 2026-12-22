@@ -491,14 +491,18 @@ every Georgian reader saw `Dec 22, 2026, 7:04 PM`. `@iveri/react-kit/dates` writ
   prerendered page would be built with one text and hydrated with another. One path cannot disagree with itself; a spec
   proves no `Intl` constructor is ever asked for `ka`.
 - **`date-shapes.ts` is the one list of what can be written.** The option types are derived from it, the runtime check reads
-  it, and `dates.spec.ts` walks every combination in it against Node's CLDR, in three zones. To support another shape, add
+  it, and `dates.spec.ts` walks every combination in it against Node's CLDR, in four zones. To support another shape, add
   a row and run the spec: it says what CLDR writes. The rows left out are those CLDR glues together or punctuates by
   accident, which it does more often than one would guess.
 - **A Node upgrade can fail that spec**, when CLDR changes a Georgian word. Change the table.
 - **An unsupported option throws in English too**, so the test an app already has finds it.
 - **`formatMoney` is one function**, in the root and in `/dates`; the root's `formatCount`, `formatUsageMonth` and `formatBytes`
   go through the same table. Under Node their Georgian text is what it was, so no consumer's spec changes.
-- **`LocaleProvider`'s messages are not covered**: a `#` in a plural and `{n, number}` are formatted by `intl-messageformat`,
-  which asks the runtime. For whole numbers below 1000 the two agree; from there Chrome puts a comma (`1,234`).
+- **Ranges, numbers, units and zone names came a day later**, each because clients call `Intl` for it. A range copies CLDR down
+  to its stray zeros (`01 დეკ. 2026 – 3 იან. 2027`), so Node and Chrome agree. A range of long months is left out, because
+  CLDR punctuates it by accident. Only Georgia's own zone has a name in Georgian: the other four hundred say their offset.
+- **`LocaleProvider`'s sentences go through the same table**, by the `formatters` of `intl-messageformat` and for `ka` alone.
+  Chrome does have Georgian plural rules, so only the digits were wrong. Checked with every sentence of the 51 clients'
+  catalogues that holds a number: under Node none changes, and in Chrome only Georgian ones do.
 - `verify-package.mjs` fails if `/dates` reaches any package. The list of clients still to move is
   `iveri-infra/docs/georgian-dates-rollout.md`.

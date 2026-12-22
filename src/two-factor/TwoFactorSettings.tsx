@@ -6,6 +6,7 @@ import { Button } from '../component/Button.js';
 import { TextField } from '../component/Field.js';
 import { Panel } from '../component/Panel.js';
 import { Skeleton } from '../component/Skeleton.js';
+import { formatDate } from '../dates/format-date.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { RecoveryCodesList } from './RecoveryCodesList.js';
@@ -666,5 +667,5 @@ function ConfirmForm({
 function formatDay(iso: string, locale: string): string {
     const at = new Date(iso);
 
-    return Number.isNaN(at.getTime()) ? iso : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(at);
+    return Number.isNaN(at.getTime()) ? iso : formatDate(at, locale, { dateStyle: 'medium' });
 }

@@ -1,4 +1,7 @@
 import type { MeterTone } from '../chart/index.js';
+import { formatDate } from '../dates/format-date.js';
+import { georgianNumber } from '../dates/georgian-number.js';
+import { isGeorgian } from '../dates/is-georgian.js';
 
 /** One closed month of metered usage, as billing answers it. Structural, so the root never imports a contract. */
 export interface UsageMonthFigures {
@@ -35,16 +38,20 @@ export function monthFigures<TMetric extends string>(
     return metrics.map((metric) => ({ metric, quantity: used.get(metric) ?? 0 }));
 }
 
+/** A whole or decimal number in the reader's language, Georgian included where the browser has no Georgian numbers. */
 export function formatCount(value: number, locale: string): string {
-    return new Intl.NumberFormat(locale).format(value);
+    return isGeorgian(locale) ? georgianNumber(value) : new Intl.NumberFormat(locale).format(value);
 }
 
 /** The month a billing period covers, as `November 2026`, read in UTC as the period was cut. */
 export function formatUsageMonth(value: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
+    return formatDate(value, locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
+
+/** As CLDR 48 shortens them in Georgian, in the order of `BYTE_UNITS`. */
+const GEORGIAN_BYTE_UNITS = ['ბაიტი', 'კბაიტი', 'მეგაბაიტი', 'გიგაბაიტი', 'ტბაიტი'] as const;
 
 /** Bytes in the largest unit that keeps the figure at one or more, in the reader's language. */
 export function formatBytes(bytes: number, locale: string): string {
@@ -56,11 +63,15 @@ export function formatBytes(bytes: number, locale: string): string {
         unit += 1;
     }
 
+    const maximumFractionDigits = unit === 0 ? 0 : 1;
+
+    if (isGeorgian(locale)) return `${georgianNumber(value, { maximumFractionDigits })} ${GEORGIAN_BYTE_UNITS[unit]}`;
+
     return new Intl.NumberFormat(locale, {
         style: 'unit',
         unit: BYTE_UNITS[unit],
         // Whole bytes read as a word ("0 bytes"), larger units as their short sign ("1 GB").
         unitDisplay: unit === 0 ? 'long' : 'short',
-        maximumFractionDigits: unit === 0 ? 0 : 1,
+        maximumFractionDigits,
     }).format(value);
 }

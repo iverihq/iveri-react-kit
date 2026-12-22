@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 import { Panel } from '../component/Panel.js';
 import { Skeleton } from '../component/Skeleton.js';
+import { formatDate } from '../dates/format-date.js';
+import { formatCount } from '../format/usage.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { LicenceBadge } from './LicenceBadge.js';
@@ -21,9 +23,7 @@ interface LicencePanelProps {
 
 /** A licence's days are UTC calendar days, so they are shown in UTC: in Tbilisi the last day must not move. */
 function formatDay(day: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        new Date(`${day}T00:00:00Z`),
-    );
+    return formatDate(`${day}T00:00:00Z`, locale, { dateStyle: 'medium', timeZone: 'UTC' });
 }
 
 /**
@@ -63,7 +63,7 @@ export function LicencePanel({
                     <Detail label={t('shell.licence.field.seats')}>
                         {licence.seats === null
                             ? t('shell.licence.seats.unlimited')
-                            : new Intl.NumberFormat(locale).format(licence.seats)}
+                            : formatCount(licence.seats, locale)}
                     </Detail>
                 </dl>
             )}

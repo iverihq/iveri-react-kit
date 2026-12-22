@@ -481,3 +481,24 @@ one implementation: `useSignOut` in each app's session provider, `SignOutBoundar
   usable with the menu's button busy, and a failure opens it again. jsdom has no `showModal`: it gets the `open` attribute.
 - The menu's button is `aria-disabled`, not `disabled`, which would drop focus. Strings: `shell.sign-out.*` in `web-shell`.
   Walked in the gallery's `?sign-out` in ka at 375 and ru at 1280 with a server that fails, hangs and works.
+
+## `/dates`: Georgian is always the package's own (2026-12-22)
+
+Chrome ships no `ka` data for dates, relative time or numbers (checked in the installed Chrome 159 with a clean profile), so
+every Georgian reader saw `Dec 22, 2026, 7:04 PM`. `@iveri/react-kit/dates` writes them; the usage is in the README.
+
+- **There is no check for what the runtime has, on purpose.** Node has the data and Chrome does not, so with a check a
+  prerendered page would be built with one text and hydrated with another. One path cannot disagree with itself; a spec
+  proves no `Intl` constructor is ever asked for `ka`.
+- **`date-shapes.ts` is the one list of what can be written.** The option types are derived from it, the runtime check reads
+  it, and `dates.spec.ts` walks every combination in it against Node's CLDR, in three zones. To support another shape, add
+  a row and run the spec: it says what CLDR writes. The rows left out are those CLDR glues together or punctuates by
+  accident, which it does more often than one would guess.
+- **A Node upgrade can fail that spec**, when CLDR changes a Georgian word. Change the table.
+- **An unsupported option throws in English too**, so the test an app already has finds it.
+- **`formatMoney` is one function**, in the root and in `/dates`; the root's `formatCount`, `formatUsageMonth` and `formatBytes`
+  go through the same table. Under Node their Georgian text is what it was, so no consumer's spec changes.
+- **`LocaleProvider`'s messages are not covered**: a `#` in a plural and `{n, number}` are formatted by `intl-messageformat`,
+  which asks the runtime. For whole numbers below 1000 the two agree; from there Chrome puts a comma (`1,234`).
+- `verify-package.mjs` fails if `/dates` reaches any package. The list of clients still to move is
+  `iveri-infra/docs/georgian-dates-rollout.md`.

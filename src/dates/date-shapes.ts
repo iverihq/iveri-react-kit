@@ -26,6 +26,7 @@ export const DATE_SHAPES = [
 export const TIME_SHAPES = [
     { always: { hour: ['2-digit'] }, maybe: {} },
     { always: { hour: ['numeric', '2-digit'], minute: ['2-digit'] }, maybe: { second: ['2-digit'] } },
+    { always: { hour: ['numeric', '2-digit'], minute: ['2-digit'], timeZoneName: ['short'] }, maybe: {} },
 ] as const;
 
 export const DATE_STYLES = ['full', 'long', 'medium', 'short'] as const;

@@ -30,11 +30,11 @@ function georgianTime(parts: DateParts, fields: CalendarFields): string {
     const { hour, minute, second } = parts;
     if (hour === undefined) return '';
 
-    // "შაბ, 04:00": after a weekday alone CLDR writes two digits, whichever were asked for.
-    const isAfterBareWeekday = parts.weekday !== undefined && parts.day === undefined;
+    // "შაბ, 04:00", "04:00 GMT+4": after a weekday alone, and before a zone, CLDR writes two digits whichever were asked for.
+    const isAlwaysPadded = (parts.weekday !== undefined && parts.day === undefined) || parts.timeZoneName !== undefined;
 
     return [
-        hour === '2-digit' || isAfterBareWeekday ? pad(fields.hour) : String(fields.hour),
+        hour === '2-digit' || isAlwaysPadded ? pad(fields.hour) : String(fields.hour),
         ...(minute === undefined ? [] : [pad(fields.minute)]),
         ...(second === undefined ? [] : [pad(fields.second)]),
     ].join(':');

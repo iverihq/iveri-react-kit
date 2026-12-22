@@ -14,6 +14,8 @@ The Iveri design foundation and the shared React primitives every panel is built
                             realtime gateway that survives a stale token. `socket.io-client`
                             and `@iveri/contracts` are optional peers. It reaches nothing else,
                             React included, so a React Native app takes it too
+@iveri/react-kit/dates      formatDate, formatRelativeTime and formatMoney, right in Georgian in every
+                            browser. Reaches no package: no React, no DOM
 @iveri/react-kit/theme-check
                             findUnknownThemeClasses, for an app's spec: the colour and
                             type-size classes its source names that the theme does not define
@@ -419,6 +421,31 @@ knows a figure in the page's order (0 where billing has no row, unknown metrics 
 until four fifths of a limit, a warning after, and critical at the limit only with `refusesOverLimit` — Baasi refuses
 over a plan, Conduit does not. The metric and invoice-status tables stay in each app, because their words are that
 app's.
+
+## Dates and times (`/dates`)
+
+Chrome has no Georgian data and answers `Intl` in American English (`Dec 22, 2026, 7:04 PM`), so an app writes dates, times
+and "3 hours ago" through this entry, never through `Intl` directly:
+
+```ts
+import { formatDate, formatRelativeTime } from '@iveri/react-kit/dates';
+
+formatDate(order.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }); // 22 დეკ. 2026, 19:04
+formatDate('2027-01-08', locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }); // 8 იანვარი
+formatRelativeTime(-3, 'hour', locale); // 3 საათის წინ
+```
+
+- `formatDate` takes the options of `Intl.DateTimeFormat`, so a call swaps in place. An option it has no Georgian for is a
+  type error, and a `RangeError` in every language where the types were bypassed.
+- Georgian comes from the package's own table everywhere, so a page built by Node and opened in Chrome holds one text.
+  Other languages are `Intl` unchanged.
+- `formatRelativeTime` leaves the choice of unit to the app. `formatMoney` is the root's own function, exported here too.
+  `formatCount`, `formatUsageMonth` and `formatBytes` in the root are Georgian in every browser as well.
+- **Prerendered sites keep numbers and ratings in English**, as they do today: pass `'en'` there.
+- A phone app can take it: it loads no package. It needs react-kit at this version (the apps are on `^0.33.0`, and moving
+  changes nothing in `/realtime`), and a check on a device first: the entry reads the time zone's digits with
+  `Intl.DateTimeFormat('en-US', …).formatToParts`, and for English and Russian it needs `Intl.RelativeTimeFormat`, which
+  social-app's notes say Hermes lacks. An app that shows only dates needs the first alone.
 
 ## Session refresh
 

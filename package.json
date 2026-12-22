@@ -36,6 +36,10 @@
       "types": "./dist/realtime/index.d.ts",
       "default": "./dist/realtime/index.js"
     },
+    "./dates": {
+      "types": "./dist/dates/index.d.ts",
+      "default": "./dist/dates/index.js"
+    },
     "./theme-check": {
       "types": "./dist/theme-check/index.d.ts",
       "default": "./dist/theme-check/index.js"

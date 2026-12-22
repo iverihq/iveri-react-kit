@@ -112,6 +112,13 @@ for (const [specifier, file] of realtime.found) {
 }
 console.log(`@iveri/react-kit: /realtime's ${realtime.moduleCount} modules reach only ${REALTIME_PEERS.join(' and ')}`);
 
+/** `/dates` is plain `Intl` and tables, so a phone app and a server can load it: it may reach no package at all. */
+const dates = bareImports('dist/dates/index.js');
+for (const [specifier, file] of dates.found) {
+    failures.push(`${file} imports ${specifier}; /dates may reach no package`);
+}
+console.log(`@iveri/react-kit: /dates's ${dates.moduleCount} modules reach no package`);
+
 /**
  * Everything the theme imports has to reach a consumer: a font package as a real dependency, a
  * sibling stylesheet inside `files`. A Vite build resolves these from `node_modules`, so a missing

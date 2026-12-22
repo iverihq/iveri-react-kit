@@ -459,3 +459,25 @@ button, and a screen reader read them. Opening it left focus on the menu button.
   and the sidebar is in place. There is no scroll lock to clear: the shell sets none.
 - **jsdom and user-event ignore `inert`**, so the specs read the tab order with inert subtrees left out, as a browser
   does. Walked in the gallery's `?shell=admin` at 375 and 1280 with real key presses and a live resize.
+
+## Signing out ends the session first, and never looks finished when it is not (2026-12-22)
+
+All 38 web apps cleared themselves and then ran `authApi.logout().catch(() => undefined)`: a failed request showed the
+sign-in page over a live cookie session, and a reload signed the next person at that computer in. `src/sign-out/` is the
+one implementation: `useSignOut` in each app's session provider, `SignOutBoundary` round its children.
+
+- **What the BFF's answer means** (`@iveri/nest-sdk/bff`, pinned by its specs): 204 with the record removed and the cookie
+  cleared, also when identity is down and when there was no session. With Redis down it is a 503 that still clears the
+  cookie, so the next try is a 204. Only "no answer" leaves the session alive. A 401 counts as signed out.
+- **Tries**: three, after 0.5 and 1.5 s, for no answer and 5xx; another 4xx is not repeated. Ten seconds in all, because
+  the BFF waits five for identity. An answer after that is still believed (`onLateEnd`), since the cookie really went.
+- **One dialog, not one per button.** Apps sign out from the menu, a staff or licence gate, a no-access page and an account
+  page; a modal at the provider covers them all, so nothing can be pressed twice. It appears after 0.4 s, or on a failure.
+- **`isSignedIn` turning false ends the run** and stops its retries: another tab signed out or a request answered 401, and a
+  late retry would end the session of whoever signs in next.
+- **`signOut()` settles once the person is done**, `true` or `false`: a caller that navigates afterwards checks it.
+- **The browser's own `<dialog>`**, so it is above an app's own modals and gives focus back. Closed in a layout effect's
+  cleanup, before React removes it, or focus is lost. Chrome lets a second Escape close it while it works; the page is then
+  usable with the menu's button busy, and a failure opens it again. jsdom has no `showModal`: it gets the `open` attribute.
+- The menu's button is `aria-disabled`, not `disabled`, which would drop focus. Strings: `shell.sign-out.*` in `web-shell`.
+  Walked in the gallery's `?sign-out` in ka at 375 and ru at 1280 with a server that fails, hangs and works.

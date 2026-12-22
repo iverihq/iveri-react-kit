@@ -5,8 +5,10 @@ import { cn } from '../common/index.js';
 import { Avatar } from '../component/Avatar.js';
 import { FOCUS_RING } from '../component/Button.js';
 import { LONG_WORDS } from '../component/long-words.js';
+import { Spinner } from '../component/Spinner.js';
 import { LocaleSelect } from '../i18n/LocaleSelect.js';
 import { useTranslation } from '../i18n/use-translation.js';
+import { useIsSigningOut } from '../sign-out/sign-out.context.js';
 
 import { ChevronIcon, SignOutIcon } from './shell-icons.js';
 import type { ShellUser } from './shell-navigation.js';
@@ -26,6 +28,7 @@ interface UserMenuProps {
 /** Who is signed in, their language and the way out. */
 export function UserMenu({ user, links = [], onSignOut }: Readonly<UserMenuProps>): React.JSX.Element {
     const { t } = useTranslation();
+    const isSigningOut = useIsSigningOut();
     const [isOpen, setIsOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
 
@@ -109,12 +112,17 @@ export function UserMenu({ user, links = [], onSignOut }: Readonly<UserMenuProps
                         <LocaleSelect label={t('shell.language')} />
                     </div>
                     <div className="p-1.5">
+                        {/* `aria-disabled`, not `disabled`: a disabled button drops focus, and a failed sign-out gives it back. */}
                         <button
                             type="button"
-                            onClick={onSignOut}
-                            className="flex min-h-10 w-full items-center gap-3 rounded-control px-3 text-label text-ink-soft transition-colors duration-fast hover:bg-raised"
+                            aria-disabled={isSigningOut || undefined}
+                            aria-busy={isSigningOut || undefined}
+                            onClick={() => {
+                                if (!isSigningOut) onSignOut();
+                            }}
+                            className="flex min-h-10 w-full items-center gap-3 rounded-control px-3 text-label text-ink-soft transition-colors duration-fast hover:bg-raised aria-disabled:cursor-default aria-disabled:opacity-60"
                         >
-                            <SignOutIcon />
+                            {isSigningOut ? <Spinner size="sm" /> : <SignOutIcon />}
                             {t('shell.sign-out')}
                         </button>
                     </div>

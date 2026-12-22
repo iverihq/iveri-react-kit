@@ -288,6 +288,33 @@ reached (`isSignInUnavailable(error)`), **instead of the sign-in page**: a BFF k
 outage and answers 503 only when identity alone could renew it, so the person is very likely still signed in. It says
 so and offers Try again (`onRetry`, the provider's own `me` request). Strings are `shell.session.unavailable.*`.
 
+### Signing out (2026-12-22)
+
+The session is the BFF's httpOnly cookie, so a page that clears itself and ignores a failed request shows a sign-in form
+over a live session. `useSignOut` ends the session first and only then lets the app forget the person;
+`SignOutBoundary` says when it did not work, for every sign-out button inside it.
+
+```tsx
+const signingOut = useSignOut({
+    isSignedIn: principal !== null,
+    endSession: authApi.logout, // must throw when the BFF did not answer a success
+    onSignedOut: () => {
+        setPrincipal(null);
+        queryClient.clear();
+    },
+});
+const logout = signingOut.signOut; // `true` once signed out, `false` when the person chose to stay
+
+return (
+    <AuthContext.Provider value={value}>
+        <SignOutBoundary signOut={signingOut}>{children}</SignOutBoundary>
+    </AuthContext.Provider>
+);
+```
+
+The shells' account menu draws its button busy by itself; another button can read `useIsSigningOut()`. It needs a
+`LocaleProvider` above it and `web-shell`'s `shell.sign-out.*` in the app's catalogue.
+
 ### Two-step verification (2026-12-14)
 
 Every web client signs in through its BFF's `@iveri/nest-sdk/bff` routes, so the second step and the settings are the

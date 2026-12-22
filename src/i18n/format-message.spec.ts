@@ -33,7 +33,7 @@ describe('the numbers inside a sentence', () => {
         vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (...input: Parameters<typeof Intl.NumberFormat>) {
             asked.push(input[0]);
             return new Original(...input);
-        } as typeof Intl.NumberFormat);
+        });
 
         const orders = '{count, plural, one {# შეკვეთა} other {# შეკვეთა}} / {count, number}';
 

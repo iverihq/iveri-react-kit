@@ -4,12 +4,13 @@ import type { DateParts } from './date-parts.js';
 import { DATE_SHAPES, DATE_STYLES, TIME_SHAPES, TIME_STYLES } from './date-shapes.js';
 import { georgianDate } from './georgian-date.js';
 import { isGeorgian } from './is-georgian.js';
+import { zoneOffset } from './zone-offset.js';
 
 type Allowed = Readonly<Record<string, readonly string[] | undefined>>;
 type Entry = readonly [name: string, value: unknown];
 
 const DATE_NAMES = ['weekday', 'day', 'month', 'year'];
-const TIME_NAMES = ['hour', 'minute', 'second'];
+const TIME_NAMES = ['hour', 'minute', 'second', 'timeZoneName'];
 const COMMON_NAMES = ['timeZone', 'hourCycle'];
 
 const DATE_STYLE_PARTS: Record<(typeof DATE_STYLES)[number], DateParts> = {
@@ -95,5 +96,7 @@ export function formatDate(value: Date | string | number, locale: string, option
                   ...(timeStyle === undefined ? {} : TIME_STYLE_PARTS[timeStyle]),
               };
 
-    return georgianDate(parts, calendarFields(at, timeZone));
+    const text = georgianDate(parts, calendarFields(at, timeZone));
+
+    return parts.timeZoneName === undefined ? text : `${text} ${zoneOffset(at, timeZone)}`;
 }

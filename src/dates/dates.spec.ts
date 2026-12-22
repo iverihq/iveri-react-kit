@@ -3,7 +3,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatCount } from '../format/index.js';
 
 import { DATE_SHAPES, DATE_STYLES, TIME_SHAPES, TIME_STYLES } from './date-shapes.js';
-import { formatDate, formatMoney, formatRelativeTime, type DateFormatOptions, type RelativeTimeUnit } from './index.js';
+import {
+    formatDate,
+    formatDateRange,
+    formatMoney,
+    formatNumber,
+    formatRelativeTime,
+    formatUnit,
+    formatZoneName,
+    type DateFormatOptions,
+    type DateRangeOptions,
+    type MeasureUnit,
+    type RelativeTimeUnit,
+} from './index.js';
 
 type Choices = Readonly<Record<string, readonly (string | undefined)[]>>;
 type Shapes = readonly { readonly always: Choices; readonly maybe: Choices }[];
@@ -43,8 +55,33 @@ const instants = [
     new Date('2000-02-29T00:00:00Z'),
     new Date('1999-12-31T23:59:59Z'),
 ];
-const zones = ['UTC', 'Asia/Tbilisi', 'America/New_York'];
+const zones = ['UTC', 'Asia/Tbilisi', 'America/New_York', 'Asia/Kolkata'];
 const units: RelativeTimeUnit[] = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
+
+const measures: MeasureUnit[] = [
+    'byte',
+    'kilobyte',
+    'megabyte',
+    'gigabyte',
+    'terabyte',
+    'millisecond',
+    'second',
+    'minute',
+    'hour',
+    'day',
+    'meter',
+    'kilometer',
+    'kilogram',
+];
+const numbers = [0, 1, 7, -7, 0.256, 2.5, 1234.567, 9999, 9999.96, 10_000, -12_345.6, 1_234_567];
+const fractions = [
+    {},
+    { maximumFractionDigits: 0 },
+    { maximumFractionDigits: 1 },
+    { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    { minimumFractionDigits: 5, maximumFractionDigits: 5 },
+];
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -96,6 +133,56 @@ describe('Georgian is what CLDR writes', () => {
             expect(formatCount(value, 'ka')).toBe(new Intl.NumberFormat('ka').format(value));
         }
     });
+
+    it('for a number, a percentage and a measure, with every count of decimals the clients ask for', () => {
+        for (const digits of fractions) {
+            for (const value of numbers) {
+                for (const style of ['decimal', 'percent'] as const) {
+                    expect(formatNumber(value, 'ka', { style, ...digits })).toBe(
+                        new Intl.NumberFormat('ka', { style, ...digits }).format(value),
+                    );
+                }
+                for (const unit of measures) {
+                    for (const unitDisplay of ['short', 'long'] as const) {
+                        expect(formatUnit(value, unit, 'ka', { unitDisplay, ...digits })).toBe(
+                            new Intl.NumberFormat('ka', { style: 'unit', unit, unitDisplay, ...digits }).format(value),
+                        );
+                    }
+                }
+            }
+        }
+    });
+
+    it('for every range of days, within a month, across one and across a year', () => {
+        const days = Array.from({ length: 60 }, (_, step) => new Date(Date.UTC(2026, 10, 1 + step * 7, 21, 30)));
+        const pairs = days.flatMap((from, index) => days.slice(index).map((to) => [from, to] as const));
+        const near = days.map((from) => [from, new Date(from.getTime() + 86_400_000)] as const);
+
+        for (const timeZone of zones) {
+            for (const option of [{ dateStyle: 'medium' }, { day: 'numeric', month: 'short' }] as const) {
+                const options: DateRangeOptions = { ...option, timeZone };
+                const cldr = new Intl.DateTimeFormat('ka', options);
+                for (const [from, to] of [...pairs, ...near]) {
+                    expect(formatDateRange(from, to, 'ka', options)).toBe(cldr.formatRange(from, to));
+                }
+            }
+        }
+    });
+
+    it("for the zone's own name in Georgia, and for the offset elsewhere", () => {
+        const at = new Date('2026-07-01T00:00:00Z');
+        const cldr = (timeZone: string, timeZoneName: 'longGeneric' | 'shortOffset'): string | undefined =>
+            new Intl.DateTimeFormat('ka', { timeZone, timeZoneName })
+                .formatToParts(at)
+                .find(({ type }) => type === 'timeZoneName')?.value;
+
+        expect(formatZoneName('Asia/Tbilisi', 'ka')).toBe(cldr('Asia/Tbilisi', 'longGeneric'));
+        for (const zone of Intl.supportedValuesOf('timeZone').filter(
+            (name) => name !== 'Asia/Tbilisi' && name !== 'UTC',
+        )) {
+            expect(formatZoneName(zone, 'ka', at)).toBe(cldr(zone, 'shortOffset'));
+        }
+    });
 });
 
 it('never asks the runtime for Georgian, which Chrome answers in English', () => {
@@ -114,6 +201,16 @@ it('never asks the runtime for Georgian, which Chrome answers in English', () =>
         );
         expect(formatRelativeTime(-3, 'hour', locale)).toBe('3 საათის წინ');
         expect(formatMoney(1_234_560, 'GEL', locale)).toBe('12\u00a0345,60\u00a0₾');
+        expect(formatNumber(0.125, locale, { style: 'percent', maximumFractionDigits: 1 })).toBe('12,5%');
+        expect(formatUnit(12_345.6, 'kilometer', locale)).toBe('12\u00a0345,6 კმ');
+        expect(formatDateRange('2027-01-01', '2027-01-02', locale, { dateStyle: 'medium', timeZone: 'UTC' })).toBe(
+            '1–2 იან, 2027',
+        );
+        expect(
+            formatDate(0, locale, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: 'UTC' }),
+        ).toBe('00:00 UTC');
+        expect(formatZoneName('Europe/Berlin', locale, '2026-12-22')).toBe('GMT+1');
+        expect(formatZoneName('Asia/Tbilisi', locale)).toBe('საქართველოს სტანდარტული დრო');
     }
 
     expect(asked).toContain('en-US');
@@ -132,6 +229,16 @@ it('leaves every other language to the runtime', () => {
     );
     expect(formatRelativeTime(-1, 'day', 'ru')).toBe('вчера');
     expect(formatMoney(550, 'GEL', 'en')).toBe('GEL\u00a05.50');
+    expect(formatNumber(1234.5, 'en', { minimumFractionDigits: 2 })).toBe('1,234.50');
+    expect(formatUnit(1.5, 'hour', 'en', { unitDisplay: 'long' })).toBe('1.5 hours');
+    expect(formatUnit(5, 'hour', 'ru', { unitDisplay: 'long' })).toBe('5 часов');
+    expect(formatDateRange('2027-01-01', '2027-01-02', 'en', { dateStyle: 'medium', timeZone: 'UTC' })).toBe(
+        new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(
+            new Date('2027-01-01'),
+            new Date('2027-01-02'),
+        ),
+    );
+    expect(formatZoneName('Asia/Tbilisi', 'en')).toBe('Georgia Standard Time');
 });
 
 describe('what it has no Georgian for', () => {
@@ -142,8 +249,12 @@ describe('what it has no Georgian for', () => {
                 () => formatDate(0, locale, {}),
                 // @ts-expect-error a clock with am and pm
                 () => formatDate(0, locale, { hour: 'numeric', minute: '2-digit', hour12: true }),
-                // @ts-expect-error the zone's name
+                // @ts-expect-error a style and the zone's name, which Intl refuses too
                 () => formatDate(0, locale, { timeStyle: 'short', timeZoneName: 'short' }),
+                // @ts-expect-error the zone's name in full, which is formatZoneName
+                () => formatDate(0, locale, { hour: '2-digit', minute: '2-digit', timeZoneName: 'long' }),
+                // @ts-expect-error hourCycle: 'h23' says it, and never writes midnight as 24:00
+                () => formatDate(0, locale, { hour: '2-digit', minute: '2-digit', hour12: false }),
                 // @ts-expect-error a longer style
                 () => formatDate(0, locale, { timeStyle: 'long' }),
                 // @ts-expect-error a day of a year without its month
@@ -158,6 +269,16 @@ describe('what it has no Georgian for', () => {
                 () => formatRelativeTime(1, 'quarter', locale),
                 // @ts-expect-error likewise a style
                 () => formatRelativeTime(1, 'day', locale, { style: 'narrow' }),
+                // @ts-expect-error money is formatMoney
+                () => formatNumber(1, locale, { style: 'currency' }),
+                // @ts-expect-error a unit no screen uses
+                () => formatUnit(1, 'gallon', locale),
+                // @ts-expect-error likewise a display
+                () => formatUnit(1, 'hour', locale, { unitDisplay: 'narrow' }),
+                // @ts-expect-error CLDR punctuates a range of long months by accident: "28 იანვარი. – 02 თებერვალი. 2027"
+                () => formatDateRange(0, 1, locale, { dateStyle: 'long' }),
+                // @ts-expect-error a range of times
+                () => formatDateRange(0, 1, locale, { timeStyle: 'short' }),
             ];
             for (const call of refused) expect(call).toThrow(RangeError);
         }
@@ -166,5 +287,8 @@ describe('what it has no Georgian for', () => {
     it('includes an invalid date', () => {
         expect(() => formatDate('not a date', 'ka', { dateStyle: 'medium' })).toThrow(RangeError);
         expect(() => formatDate('not a date', 'en', { dateStyle: 'medium' })).toThrow(RangeError);
+        for (const locale of ['ka', 'en']) {
+            expect(() => formatDateRange('not a date', 0, locale, { dateStyle: 'medium' })).toThrow(RangeError);
+        }
     });
 });

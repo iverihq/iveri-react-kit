@@ -1,8 +1,8 @@
 import type { DATE_SHAPES, DATE_STYLES, TIME_SHAPES, TIME_STYLES } from './date-shapes.js';
 
-type PartName = 'weekday' | 'day' | 'month' | 'year' | 'hour' | 'minute' | 'second';
+type PartName = 'weekday' | 'day' | 'month' | 'year' | 'hour' | 'minute' | 'second' | 'timeZoneName';
 type DateName = 'weekday' | 'day' | 'month' | 'year';
-type TimeName = 'hour' | 'minute' | 'second';
+type TimeName = 'hour' | 'minute' | 'second' | 'timeZoneName';
 
 interface Shape {
     readonly always: Readonly<Partial<Record<PartName, readonly string[]>>>;

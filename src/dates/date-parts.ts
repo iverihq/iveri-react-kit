@@ -7,4 +7,5 @@ export interface DateParts {
     readonly hour?: 'numeric' | '2-digit' | undefined;
     readonly minute?: '2-digit' | undefined;
     readonly second?: '2-digit' | undefined;
+    readonly timeZoneName?: 'short' | undefined;
 }

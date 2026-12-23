@@ -138,6 +138,11 @@ Searching a panel's _data_ is that panel's own screen.
 some days, and a charting package for that is a bundle, a licence and an upgrade. Each keeps its values reachable
 without hovering, through a screen-reader table or a legend in words.
 
+`BarChart` is **one Tab stop** and the arrow keys, Home and End walk its bars; a stop for each day was thirty of them
+between a person and the next button. Whole values get an axis whose half is whole too (`axisTop`), since they count
+people and orders; values with a fraction keep `niceMax`. `?chart` in the gallery draws a month, a nearly empty week and a
+button whose label takes two lines.
+
 ## A phone's bar holds five, and More holds the rest (2026-11-12)
 
 `ProductShell` drew every destination along the bottom, so six of `hr-web`'s cut Georgian labels to stubs at 375 wide.

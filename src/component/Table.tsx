@@ -266,7 +266,12 @@ export function TableRow({
         >
             {children}
             {hasToggle && section === 'head' && (
-                <th scope="col" role="columnheader" {...{ [TOGGLE_ATTRIBUTE]: '' }} className="w-0 px-2 py-2.5">
+                <th
+                    scope="col"
+                    role="columnheader"
+                    {...{ [TOGGLE_ATTRIBUTE]: '' }}
+                    className="w-0 border-b border-line px-2 py-2.5"
+                >
                     <span className="sr-only">{table.labels.details}</span>
                 </th>
             )}

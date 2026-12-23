@@ -58,12 +58,14 @@ export const FOCUS_RING_INSET =
  * identical and why a button inside a table row crowded it. 44px remains the comfortable
  * target and is what `lg` is for; WCAG 2.2 AA asks for 24px, so every size here clears it
  * with room. Do not take `xs` below this.
+ *
+ * The vertical padding shows only once a long label wraps: one line is shorter than the minimum height with it.
  */
 const SIZE_CLASS: Record<ButtonSize, string> = {
-    xs: 'min-h-7 px-2 text-caption gap-1',
-    sm: 'min-h-9 px-3 text-label gap-1.5',
-    md: 'min-h-10 px-4 text-label gap-2',
-    lg: 'min-h-12 px-5 text-body gap-2',
+    xs: 'min-h-7 px-2 py-1 text-caption gap-1',
+    sm: 'min-h-9 px-3 py-1.5 text-label gap-1.5',
+    md: 'min-h-10 px-4 py-1.5 text-label gap-2',
+    lg: 'min-h-12 px-5 py-2 text-body gap-2',
 };
 
 const LINK_SIZE_CLASS: Record<ButtonSize, string> = {

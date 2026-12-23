@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { labelledIndexes, niceMax } from './chart-scale.js';
+import { axisTop, labelledIndexes, niceMax } from './chart-scale.js';
 
 describe('niceMax', () => {
     it.each([
@@ -16,6 +16,27 @@ describe('niceMax', () => {
 
     it('survives a fractional maximum without float dust', () => {
         expect(niceMax(0.3)).toBe(0.5);
+    });
+});
+
+describe('axisTop', () => {
+    it.each([
+        [[], 2],
+        [[0, 1], 2],
+        [[3], 4],
+        [[5, 2], 6],
+        [[7], 10],
+        [[23], 30],
+        [[2317], 2500],
+        [[9999], 10000],
+    ])('ends an axis of the whole values %j on %d, whose half is whole', (values, expected) => {
+        expect(axisTop(values)).toBe(expected);
+        expect(Number.isInteger(axisTop(values) / 2)).toBe(true);
+    });
+
+    it('keeps the clean end of values that are not whole', () => {
+        expect(axisTop([4.3, 0.5])).toBe(5);
+        expect(axisTop([0.3])).toBe(0.5);
     });
 });
 

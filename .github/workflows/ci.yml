@@ -29,6 +29,9 @@ jobs:
 
       - run: pnpm test
 
+      # In the Chrome the runner image already has: axe over the preview, the keyboard and the menu's movement.
+      - run: pnpm test:a11y
+
       - run: pnpm lint
 
       - run: pnpm format:check

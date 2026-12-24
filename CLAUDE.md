@@ -551,3 +551,30 @@ their inline confirmations stay as they are. Nothing that existed changes its lo
 - **`SkeletonRows` follows its container, not the screen**, like `StatusSteps`: columns from 32rem, below it a name and a
   line. Most lists showed one spinner in an empty card, which then jumped to its full height.
 - Walked in Chrome with real keys at 375, 667 × 375 and 1280 in ka, and at 375 in ru.
+
+## The keyboard, a screen reader, and `pnpm test:a11y` (2026-12-24)
+
+Nobody had checked either. `a11y/` does it in the installed Chrome over the preview, in CI too; the README says what each
+spec covers. It is not part of `pnpm test`: jsdom lays nothing out, and focus that nobody can see looks fine to it.
+
+- **A mark is compared as a picture, not as styles.** `SegmentedControl` put its ring's class names together at run time, so
+  Tailwind never compiled them, and a ring that a rounded list cuts off is there in the styles too.
+- **`KNOWN_PALE_TEXT` in `a11y/browser.ts` lists the text below 4.5 : 1** (`text-faint`, and white at 45 % in the sidebar).
+  Making it darker changes every panel, so it waits for a decision. Do not add to the list: use `text-muted`.
+- **The account button opens a disclosure, not a `menu`**: it holds a dropdown. Its name is its text, so that somebody who
+  says a person's name to press it is understood, and `getByRole('button', { name: 'Account' })` no longer finds it.
+- **The command palette is a `combobox` with a `listbox`**, its rows `option`s and not buttons. Focus never leaves the input.
+- **`TableRow` with `onClick` takes focus**, unless its primary cell holds a link. A telephone number in another cell is not
+  a way to open the row, so only the primary cell counts.
+- **`scroll-padding` in `theme.css`** keeps a control reached with Tab out from under the top bar and a phone's tabs.
+
+**The sidebar has a transition only while somebody folds it** (`use-folding.ts`). With one that was always there, a window
+crossing 1024 pixels put the menu in place at once and gave the page its room over a fifth of a second, so the menu lay over
+the page. The first paint never moved. The phone drawer does not slide and did not before: Tailwind 4 moves it with the
+`translate` property and the class animated `transform`.
+
+**Reduced motion is `transition: none`, not a duration of 0.01 ms.** `transition-property` is `all` where nothing says
+otherwise, so that duration gave every element on the page a transition, and a `Table` that measured itself was painted
+once in the shape it had only tried.
+
+Not checked: a real screen reader, a real phone, Safari and Firefox.

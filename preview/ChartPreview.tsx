@@ -11,6 +11,7 @@ const MONTH = Array.from({ length: 30 }, (_, index) => ({
 export function ChartPreview(): React.JSX.Element {
     return (
         <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
+            <h1 className="text-h1 font-bold">Charts</h1>
             <BarChart caption="Customers by day" data={MONTH} />
             <BarChart
                 caption="Customers this week"

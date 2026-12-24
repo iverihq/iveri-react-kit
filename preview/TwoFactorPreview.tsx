@@ -16,9 +16,7 @@ import {
     type WorkspaceTwoFactorApi,
 } from '../src/two-factor/index.js';
 
-// The `shell.two-factor.*` strings as seeded into `web-shell`, copied here so the screens can be looked at in all
-// three languages without the localization service. An app reads them from its pulled catalogue instead.
-import catalog from './two-factor-catalog.json' with { type: 'json' };
+import { previewCatalog, previewLocale } from './preview-catalog.js';
 
 /** A stand-in QR code: a grid of squares, as identity's SVG draws one. */
 const QR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" shape-rendering="crispEdges"><rect width="21" height="21" fill="#fff"/>${Array.from(
@@ -231,13 +229,14 @@ function SettingsPreview({ isEmailConfirmed }: Readonly<{ isEmailConfirmed: bool
     }, [isEmailConfirmed]);
 
     return (
-        <div className="mx-auto max-w-3xl px-4 py-10">
+        <main className="mx-auto max-w-3xl px-4 py-10">
+            <h1 className="mb-4 text-h1 font-bold">Iveri HR</h1>
             <TwoFactorSettings
                 api={api}
                 productName="Iveri HR"
                 onResendEmailConfirmation={isEmailConfirmed ? undefined : resendConfirmation}
             />
-        </div>
+        </main>
     );
 }
 
@@ -268,9 +267,10 @@ function WorkspacePreview({ variant }: Readonly<{ variant: string }>): React.JSX
     }, [variant]);
 
     return (
-        <div className="mx-auto max-w-3xl px-4 py-10">
+        <main className="mx-auto max-w-3xl px-4 py-10">
+            <h1 className="mb-4 text-h1 font-bold">Iveri HR</h1>
             <WorkspaceTwoFactorSetting api={api} canChange={variant !== 'workspace-read-only'} />
-        </div>
+        </main>
     );
 }
 
@@ -292,10 +292,10 @@ export function TwoFactorPreview(): React.JSX.Element {
     }
 
     return (
-        <LocaleProvider catalog={catalog} storageKey="two-factor-preview">
-            <div className="flex justify-end px-3 pt-3">
+        <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale('en')}>
+            <header className="flex justify-end px-3 pt-3">
                 <LocaleSelect label="Language" className="w-40" />
-            </div>
+            </header>
             {screen}
         </LocaleProvider>
     );

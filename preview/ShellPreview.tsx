@@ -3,13 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { LocaleProvider } from '../src/i18n/index.js';
 import { AdminShell, ProductShell } from '../src/shell/index.js';
 
-const CATALOG = {
-    generatedAt: '2026-11-12T00:00:00.000Z',
-    sourceLocale: 'ka',
-    versions: {},
-    locales: [{ code: 'ka', englishName: 'Georgian', nativeName: 'ქართული' }],
-    messages: { ka: { 'shell.more': 'მეტი', 'shell.section.workspace': 'სამუშაო სივრცე' } },
-};
+import { previewCatalog, previewLocale } from './preview-catalog.js';
 
 const icon = (
     <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -53,7 +47,7 @@ function AdminShellPreview(): React.JSX.Element {
             user={{ name: 'ალექსანდრე ჯავახიშვილი-ორბელიანი', detail: 'ჯანმრთელობის ცენტრი „მედიკლინიკა"' }}
             onSignOut={() => undefined}
         >
-            <p className="p-4 text-body text-ink">Content</p>
+            <h1 className="p-4 text-body text-ink">მიმოხილვა</h1>
         </AdminShell>
     );
 }
@@ -62,7 +56,7 @@ function AdminShellPreview(): React.JSX.Element {
 export function ShellPreview(): React.JSX.Element {
     if (new URLSearchParams(window.location.search).get('shell') === 'admin') {
         return (
-            <LocaleProvider catalog={CATALOG} storageKey="shell-preview">
+            <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
                 <MemoryRouter initialEntries={['/1']}>
                     <AdminShellPreview />
                 </MemoryRouter>
@@ -71,7 +65,7 @@ export function ShellPreview(): React.JSX.Element {
     }
 
     return (
-        <LocaleProvider catalog={CATALOG} storageKey="shell-preview">
+        <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
             <MemoryRouter initialEntries={['/0']}>
                 <ProductShell
                     productName="HR"
@@ -80,7 +74,7 @@ export function ShellPreview(): React.JSX.Element {
                     user={{ name: 'Nino Beridze' }}
                     onSignOut={() => undefined}
                 >
-                    <p className="p-4 text-body text-ink">Content</p>
+                    <h1 className="p-4 text-body text-ink">მთავარი</h1>
                 </ProductShell>
             </MemoryRouter>
         </LocaleProvider>

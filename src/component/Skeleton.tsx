@@ -52,3 +52,41 @@ export function SkeletonText({ lines = 3 }: Readonly<{ lines?: number }>): React
         </div>
     );
 }
+
+interface SkeletonRowsProps {
+    /** What is loading, for a screen reader: "Loading the clients". Nothing on the screen shows it. */
+    label: string;
+    rows?: number;
+    /** The columns of the table it stands in for, where there is room for them. */
+    columns?: number;
+}
+
+/**
+ * The rows of a list that is loading, in place of a spinner in an empty card.
+ *
+ * The page keeps the shape it will have, so nothing jumps when the rows arrive. In a container narrower than 32rem each
+ * row is a name with a line under it, as a list or a `Table`'s card is there, rather than columns too thin to read as any.
+ */
+export function SkeletonRows({ label, rows = 5, columns = 4 }: Readonly<SkeletonRowsProps>): React.JSX.Element {
+    return (
+        <div className="@container" role="status" aria-busy="true">
+            <span className="sr-only">{label}</span>
+            <div className="divide-y divide-line">
+                {Array.from({ length: rows }, (_, row) => (
+                    <div key={row} className="flex flex-col gap-2 px-4 py-3.5 @lg:flex-row @lg:items-center @lg:gap-4">
+                        {Array.from({ length: columns }, (_cell, column) => (
+                            <Skeleton key={column} className={skeletonCellClass(column)} />
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function skeletonCellClass(column: number): string {
+    if (column === 0) return 'h-4 w-2/5 @lg:w-1/4';
+    if (column === 1) return 'h-4 w-3/5 @lg:w-auto @lg:flex-1';
+
+    return 'hidden h-4 @lg:block @lg:flex-1';
+}

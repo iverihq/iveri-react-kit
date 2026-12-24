@@ -527,3 +527,25 @@ in the README; its strings are `web-shell`'s `shell.page-error.*`.
 - **`onError` runs in a microtask**, so a reporter that throws cannot take the error page down with it.
 - **The technical message is never on the screen.** React writes it to the console, and `onError` gets it.
 - It replaces conduit-tenant-admin-web's own `PageBoundary`, whose `Suspense` stays in the app, inside this one.
+
+## `Dialog`, `ConfirmDialog` and `SkeletonRows` (2026-12-24)
+
+Nine panels had a dialog of their own, in four forms, and shared their faults: on a phone a long form scrolled its title
+and its buttons away, the page behind stayed open to a screen reader, in three of them one Escape closed two dialogs, and a
+press beside the dialog threw away what was typed. **This is the dialog primitive the sections above say the kit lacks**;
+their inline confirmations stay as they are. Nothing that existed changes its look, and an app moves when it chooses to.
+
+- **The browser's own `<dialog>`, never a portal**: the root must not reach `react-dom` (see `/realtime` above).
+- **It is opened first and its children are drawn after**, before the first paint: React focuses an `autoFocus` field as
+  it is mounted, which does nothing inside a closed dialog. With none, focus is on the dialog, not on its close button.
+- **`cancel` bubbles**: a file picker closed without a file sends one from its input, so only the dialog's own closes it.
+- **A press outside has to begin and end outside**, or selecting text and letting go beside the dialog would close it. The
+  second press of a double one counts neither there nor on `ConfirmDialog`'s action (the queue's panel met that).
+- **`onClose` also answers the browser's `close`**, since Chrome lets a second Escape close a dialog that refused the first.
+  Strict mode closes and opens it again, so a `close` that finds it open is ignored.
+- **It keeps its clicks, keys and submits to itself**: React passes them up to a table row that was pressed to open it.
+- `open-modal.ts` is shared with `SignOutBoundary`; jsdom has no `showModal`. The page behind is held still by one rule in
+  `styles/theme.css`, on `dialog.iveri-dialog[open]`.
+- **`SkeletonRows` follows its container, not the screen**, like `StatusSteps`: columns from 32rem, below it a name and a
+  line. Most lists showed one spinner in an empty card, which then jumped to its full height.
+- Walked in Chrome with real keys at 375, 667 × 375 and 1280 in ka, and at 375 in ru.

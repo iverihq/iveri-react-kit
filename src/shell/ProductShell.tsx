@@ -8,6 +8,7 @@ import { MoreMenu } from '../component/MoreMenu.js';
 import { useMoreMenu } from '../component/use-more-menu.js';
 import { usePriorityRow } from '../component/use-priority-row.js';
 import { useTranslation } from '../i18n/use-translation.js';
+import { useTitlePlace } from '../page-title/use-title-place.js';
 
 import { findActiveItem, type ShellNavItem, type ShellUser } from './shell-navigation.js';
 import { MainContent, SkipLink } from './SkipLink.js';
@@ -63,6 +64,9 @@ export function ProductShell({
     // The button in the bar already goes there, and a link beside it would say the same thing twice.
     // The phone has no room for that button, so its tabs keep the destination.
     const barItems = items.filter((item) => item.to !== primaryAction?.to);
+    const { pathname } = useLocation();
+
+    useTitlePlace(findActiveItem([{ items }], pathname)?.item.label);
 
     return (
         <div className="iveri-shell iveri-shell-tabs flex min-h-full flex-col bg-canvas text-ink">

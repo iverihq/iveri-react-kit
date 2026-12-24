@@ -6,6 +6,7 @@ import { FOCUS_RING } from '../component/Button.js';
 import { LONG_WORDS } from '../component/long-words.js';
 import { useMoreMenu } from '../component/use-more-menu.js';
 import { useTranslation } from '../i18n/use-translation.js';
+import { useTitlePlace } from '../page-title/use-title-place.js';
 
 import { CommandPalette } from './CommandPalette.js';
 import { ChevronIcon, CollapseIcon, MenuIcon, SearchIcon } from './shell-icons.js';
@@ -173,6 +174,7 @@ export function AdminShell({
     const isDrawerHidden = !isWide && !isDrawerOpen;
     const isDrawerDialog = !isWide && isDrawerOpen;
 
+    useTitlePlace(active?.item.label);
     useCloseOnWideScreen(isDrawerOpen, drawer.close);
 
     useEffect(() => {

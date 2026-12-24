@@ -10,10 +10,10 @@ const MESSAGES = {
         'shell.language': 'ენა',
         'shell.sign-out': 'გასვლა',
         'shell.sign-out.working': 'მიმდინარეობს გასვლა…',
-        'shell.sign-out.failed.title': 'თქვენ ისევ შესული ხართ',
+        'shell.sign-out.failed.title': 'ანგარიში ისევ ღიაა',
         'shell.sign-out.failed.body':
-            'გასვლა ვერ მოხერხდა, ამიტომ ვინც ამ ბრაუზერს გამოიყენებს, თქვენი ანგარიშის გახსნას შეძლებს. შეამოწმეთ კავშირი და სცადეთ ხელახლა.',
-        'shell.sign-out.failed.retry': 'თავიდან ცდა',
+            'გასვლა ვერ მოხერხდა, ამიტომ ანგარიშის გახსნას შეძლებს ყველა, ვინც ამ ბრაუზერს გამოიყენებს. საჭიროა კავშირის შემოწმება და ხელახლა ცდა.',
+        'shell.sign-out.failed.retry': 'ხელახლა ცდა',
         'shell.sign-out.failed.stay': 'სისტემაში დარჩენა',
     },
     ru: {

@@ -18,8 +18,9 @@ const CATALOG = {
             'shell.menu': 'მენიუ',
             'shell.search': 'ძებნა',
             'shell.sign-out': 'გასვლა',
-            'shell.page-error.title': 'გვერდის ჩვენება ვერ მოხერხდა',
-            'shell.page-error.body': 'რაც შეინახეთ, არ დაკარგულა. სცადეთ ხელახლა ან გადადით მთავარ გვერდზე.',
+            'shell.page-error.title': 'გვერდი ვერ გაიხსნა',
+            'shell.page-error.body':
+                'რაც შენახული იყო, არ დაკარგულა. შესაძლებელია ხელახლა ცდა ან მთავარ გვერდზე გადასვლა.',
             'shell.page-error.retry': 'ხელახლა ცდა',
             'shell.page-error.home': 'მთავარ გვერდზე გადასვლა',
         },

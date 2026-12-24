@@ -119,6 +119,47 @@ describe('Table', () => {
         expect(shapeOf()).toBe('cards');
     });
 
+    it('lets the keyboard press a row, but not for a key pressed on a button inside it', () => {
+        layOut(1000);
+        const onOpen = vi.fn();
+        render(<People onOpen={onOpen} />);
+        const row = screen.getAllByRole('row')[1];
+
+        expect(row.tabIndex).toBe(0);
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Edit' }), { key: 'Enter' });
+        expect(onOpen).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(row, { key: 'Enter' });
+        fireEvent.keyDown(row, { key: ' ' });
+        expect(onOpen).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a row to the link in its primary cell, and a row that opens nothing alone', () => {
+        layOut(1000);
+        render(
+            <Table caption="Teams">
+                <TableBody>
+                    <TableRow onClick={vi.fn()}>
+                        <TableCell isPrimary>
+                            <a href="/teams/platform">Platform</a>
+                        </TableCell>
+                    </TableRow>
+                    <TableRow onClick={vi.fn()}>
+                        <TableCell isPrimary>Sales</TableCell>
+                        <TableCell>
+                            <a href="tel:+995555000000">+995 555 00 00 00</a>
+                        </TableCell>
+                    </TableRow>
+                    <TableRow>
+                        <TableCell isPrimary>Design</TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>,
+        );
+
+        expect(screen.getAllByRole('row').map((row) => row.getAttribute('tabindex'))).toEqual([null, '0', null]);
+    });
+
     it('goes straight from table to cards when no column is low priority', () => {
         layOut(600);
         render(

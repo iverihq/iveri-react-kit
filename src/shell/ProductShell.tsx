@@ -10,6 +10,7 @@ import { usePriorityRow } from '../component/use-priority-row.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
 import { findActiveItem, type ShellNavItem, type ShellUser } from './shell-navigation.js';
+import { MainContent, SkipLink } from './SkipLink.js';
 import { useCloseOnWideScreen } from './use-close-on-wide-screen.js';
 import { UserMenu, type UserMenuLink } from './UserMenu.js';
 
@@ -64,10 +65,14 @@ export function ProductShell({
     const barItems = items.filter((item) => item.to !== primaryAction?.to);
 
     return (
-        <div className="flex min-h-full flex-col bg-canvas text-ink">
+        <div className="iveri-shell iveri-shell-tabs flex min-h-full flex-col bg-canvas text-ink">
+            <SkipLink />
             <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
                 <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-                    <Link to={homePath} className="flex shrink-0 items-center gap-2.5">
+                    <Link
+                        to={homePath}
+                        className={cn('flex shrink-0 items-center gap-2.5 rounded-control', FOCUS_RING)}
+                    >
                         {brand ?? (
                             <>
                                 <img
@@ -99,7 +104,7 @@ export function ProductShell({
                     </div>
                 </div>
             </header>
-            <main className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</main>
+            <MainContent className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</MainContent>
             <PhoneTabs items={items} />
         </div>
     );

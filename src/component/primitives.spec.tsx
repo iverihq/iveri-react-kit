@@ -112,6 +112,23 @@ describe('SegmentedControl', () => {
         expect(screen.getByRole('radio', { name: 'Closed' })).toHaveProperty('checked', false);
     });
 
+    it('keeps two controls with one label apart, so that each has its own choice', () => {
+        const segments = [
+            { value: 'open', label: 'Open' },
+            { value: 'closed', label: 'Closed' },
+        ];
+        render(
+            <>
+                <SegmentedControl label="Status" value="open" onChange={vi.fn()} segments={segments} />
+                <SegmentedControl label="Status" value="closed" onChange={vi.fn()} segments={segments} />
+            </>,
+        );
+
+        const [first, , third] = screen.getAllByRole('radio');
+        expect(first?.getAttribute('name')).not.toBe(third?.getAttribute('name'));
+        expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(2);
+    });
+
     it('reports the value chosen rather than the index', async () => {
         const onChange = vi.fn();
         render(

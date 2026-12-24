@@ -83,7 +83,7 @@ export function Gallery(): React.JSX.Element {
     const [isSubscribed, setIsSubscribed] = useState(true);
 
     return (
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-14 px-4 py-10 sm:px-8">
+        <main className="mx-auto flex max-w-[1200px] flex-col gap-14 px-4 py-10 sm:px-8">
             <PageHeader
                 eyebrow="Design foundation"
                 title="Iveri component gallery"
@@ -498,6 +498,6 @@ export function Gallery(): React.JSX.Element {
                     </div>
                 </Panel>
             </Section>
-        </div>
+        </main>
     );
 }

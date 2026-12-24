@@ -34,7 +34,7 @@ export function SessionUnavailable({ onRetry }: Readonly<SessionUnavailableProps
     };
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-16">
+        <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-16">
             <div className="flex max-w-md flex-col items-center gap-4 text-center" role="alert">
                 <h1 className="font-display text-h3 font-bold text-ink">{t('shell.session.unavailable.title')}</h1>
                 <p className="text-body text-muted">{t('shell.session.unavailable.body')}</p>
@@ -42,6 +42,6 @@ export function SessionUnavailable({ onRetry }: Readonly<SessionUnavailableProps
                     {t('shell.session.unavailable.retry')}
                 </Button>
             </div>
-        </div>
+        </main>
     );
 }

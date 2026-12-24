@@ -241,7 +241,7 @@
         ::before,
         ::after {
             scroll-behavior: auto !important;
-            transition-duration: 0.01ms !important;
+            transition: none !important;
             animation-duration: 0.01ms !important;
             animation-iteration-count: 1 !important;
         }
@@ -361,4 +361,18 @@ select:not([multiple], [size]) {
  */
 html:has(dialog.iveri-dialog[open]) {
     overflow: hidden;
+}
+
+/*
+ * A control reached with Tab is never left behind a shell's own bars. The browser scrolls a control just into the
+ * window, and the bar across the top, or a phone's tabs along the bottom, then covered it.
+ */
+html:has(.iveri-shell) {
+    scroll-padding-top: 5rem;
+}
+
+@media (width < 64rem) {
+    html:has(.iveri-shell-tabs) {
+        scroll-padding-bottom: 5rem;
+    }
 }

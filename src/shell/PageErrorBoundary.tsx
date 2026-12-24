@@ -78,6 +78,7 @@ function PageError({ homePath }: Readonly<{ homePath: string | null }>): React.J
                     </svg>
                 }
                 title={t('shell.page-error.title')}
+                headingLevel={1}
                 description={t('shell.page-error.body')}
                 action={
                     <div className="flex flex-wrap items-center justify-center gap-2">

@@ -9,5 +9,5 @@
     "outDir": "./dist",
     "noEmit": true
   },
-  "include": ["src/**/*", "vite.config.ts", "preview/**/*"]
+  "include": ["src/**/*", "vite.config.ts", "preview/**/*", "a11y/**/*"]
 }

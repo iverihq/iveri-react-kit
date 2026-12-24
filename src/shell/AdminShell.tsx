@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { cn } from '../common/index.js';
+import { FOCUS_RING } from '../component/Button.js';
 import { LONG_WORDS } from '../component/long-words.js';
 import { useMoreMenu } from '../component/use-more-menu.js';
 import { useTranslation } from '../i18n/use-translation.js';
@@ -15,7 +16,9 @@ import {
     type ShellNavSection,
     type ShellUser,
 } from './shell-navigation.js';
+import { MainContent, SkipLink } from './SkipLink.js';
 import { useCloseOnWideScreen, useIsWideScreen } from './use-close-on-wide-screen.js';
+import { useFolding } from './use-folding.js';
 import { UserMenu, type UserMenuLink } from './UserMenu.js';
 
 const COLLAPSED_KEY = 'iveri.shell.collapsed';
@@ -153,9 +156,10 @@ export function AdminShell({
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
+    const [isFolding, startFolding] = useFolding();
     const [isSearching, setIsSearching] = useState(false);
     const shell = useRef<HTMLDivElement>(null);
-    const sidebar = useRef<HTMLElement>(null);
+    const sidebar = useRef<HTMLDivElement>(null);
     const menuButton = useRef<HTMLButtonElement>(null);
     const active = findActiveItem(sections, pathname);
     // On a phone the sidebar is a drawer over the page, so a dialog: focus goes into it however it was opened, Tab and
@@ -187,6 +191,7 @@ export function AdminShell({
     }, []);
 
     function toggleCollapsed(): void {
+        startFolding();
         setIsCollapsed((current) => {
             writeCollapsed(!current);
 
@@ -195,7 +200,8 @@ export function AdminShell({
     }
 
     return (
-        <div ref={shell} className="min-h-full bg-canvas text-ink">
+        <div ref={shell} className="iveri-shell min-h-full bg-canvas text-ink">
+            <SkipLink />
             {isDrawerOpen && (
                 <button
                     type="button"
@@ -208,22 +214,19 @@ export function AdminShell({
                     className="fixed inset-0 z-30 animate-fade-in bg-ink/40 lg:hidden"
                 />
             )}
-            <aside
+            <div
                 ref={sidebar}
                 id={drawer.listId}
                 inert={isDrawerHidden}
                 aria-hidden={isDrawerHidden ? true : undefined}
-                role={isDrawerDialog ? 'dialog' : undefined}
+                role={isDrawerDialog ? 'dialog' : 'complementary'}
                 aria-modal={isDrawerDialog ? true : undefined}
-                aria-label={isDrawerDialog ? t('shell.menu') : undefined}
+                aria-label={t('shell.menu')}
                 onKeyDown={isDrawerDialog ? drawer.onListKeyDown : undefined}
                 className={cn(
                     'fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-hero text-hero-ink',
-                    'duration-normal ease-standard',
-                    // Closing, it is hidden only once it has slid away; opening, it is drawn at once so focus can land.
-                    isDrawerOpen
-                        ? 'translate-x-0 transition-[width,transform]'
-                        : 'max-lg:invisible -translate-x-full transition-[width,transform,visibility] lg:translate-x-0',
+                    isFolding && 'transition-[width] duration-normal ease-standard',
+                    isDrawerOpen ? 'translate-x-0' : 'max-lg:invisible -translate-x-full lg:translate-x-0',
                     isCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-64',
                 )}
             >
@@ -284,16 +287,18 @@ export function AdminShell({
                     className={cn(
                         'hidden h-12 shrink-0 items-center gap-3 border-t border-white/10 px-6 text-small text-white/60',
                         'transition-colors duration-fast hover:text-white lg:flex',
+                        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold',
                         isCollapsed && 'lg:justify-center lg:px-0',
                     )}
                 >
                     <CollapseIcon isCollapsed={isCollapsed} />
                     {!isCollapsed && t('shell.collapse')}
                 </button>
-            </aside>
+            </div>
             <div
                 className={cn(
-                    'flex min-h-screen min-w-0 flex-col transition-[padding] duration-normal ease-standard',
+                    'flex min-h-screen min-w-0 flex-col',
+                    isFolding && 'transition-[padding] duration-normal ease-standard',
                     isCollapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64',
                 )}
             >
@@ -306,7 +311,11 @@ export function AdminShell({
                         aria-haspopup="dialog"
                         aria-controls={drawer.listId}
                         onClick={drawer.onTriggerClick}
-                        className="-ml-1.5 flex h-10 w-10 items-center justify-center rounded-control text-muted transition-colors duration-fast hover:bg-raised hover:text-ink lg:hidden"
+                        className={cn(
+                            '-ml-1.5 flex h-10 w-10 items-center justify-center rounded-control text-muted lg:hidden',
+                            'transition-colors duration-fast hover:bg-raised hover:text-ink',
+                            FOCUS_RING,
+                        )}
                     >
                         <MenuIcon />
                     </button>
@@ -321,19 +330,27 @@ export function AdminShell({
                             onClick={() => {
                                 setIsSearching(true);
                             }}
-                            aria-label={t('shell.search')}
-                            className="flex h-10 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-small text-muted transition-colors duration-fast hover:border-line-strong hover:text-ink md:w-60"
+                            aria-haspopup="dialog"
+                            aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
+                            className={cn(
+                                'flex h-10 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-small text-muted md:w-60',
+                                'transition-colors duration-fast hover:border-line-strong hover:text-ink',
+                                FOCUS_RING,
+                            )}
                         >
                             <SearchIcon />
-                            <span className="hidden flex-1 text-left md:block">{t('shell.search')}</span>
-                            <kbd className="hidden rounded-xs border border-line bg-surface px-1.5 text-2xs text-faint md:block">
+                            <span className="sr-only flex-1 text-left md:not-sr-only">{t('shell.search')}</span>
+                            <kbd
+                                aria-hidden="true"
+                                className="hidden rounded-xs border border-line bg-surface px-1.5 text-2xs text-faint md:block"
+                            >
                                 {isMac() ? '⌘K' : 'Ctrl K'}
                             </kbd>
                         </button>
                         <UserMenu user={user} links={userLinks} onSignOut={onSignOut} />
                     </div>
                 </header>
-                <main className="min-w-0 flex-1">{children}</main>
+                <MainContent className="min-w-0 flex-1">{children}</MainContent>
             </div>
             {isSearching && (
                 <CommandPalette

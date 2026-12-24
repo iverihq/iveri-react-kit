@@ -4,41 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { Button, LocaleProvider, SignOutBoundary, useSignOut } from '../src/index.js';
 import { ProductShell } from '../src/shell/index.js';
 
-const MESSAGES = {
-    ka: {
-        'shell.account': 'ანგარიში',
-        'shell.language': 'ენა',
-        'shell.sign-out': 'გასვლა',
-        'shell.sign-out.working': 'მიმდინარეობს გასვლა…',
-        'shell.sign-out.failed.title': 'ანგარიში ისევ ღიაა',
-        'shell.sign-out.failed.body':
-            'გასვლა ვერ მოხერხდა, ამიტომ ანგარიშის გახსნას შეძლებს ყველა, ვინც ამ ბრაუზერს გამოიყენებს. საჭიროა კავშირის შემოწმება და ხელახლა ცდა.',
-        'shell.sign-out.failed.retry': 'ხელახლა ცდა',
-        'shell.sign-out.failed.stay': 'სისტემაში დარჩენა',
-    },
-    ru: {
-        'shell.account': 'Аккаунт',
-        'shell.language': 'Язык',
-        'shell.sign-out': 'Выйти',
-        'shell.sign-out.working': 'Выходим…',
-        'shell.sign-out.failed.title': 'Вы всё ещё в системе',
-        'shell.sign-out.failed.body':
-            'Выйти не удалось, поэтому любой, кто воспользуется этим браузером, сможет открыть ваш аккаунт. Проверьте подключение и попробуйте снова.',
-        'shell.sign-out.failed.retry': 'Повторить',
-        'shell.sign-out.failed.stay': 'Остаться в системе',
-    },
-};
-
-const CATALOG = {
-    generatedAt: '2026-12-22T00:00:00.000Z',
-    sourceLocale: 'ka',
-    versions: {},
-    locales: [
-        { code: 'ka', englishName: 'Georgian', nativeName: 'ქართული' },
-        { code: 'ru', englishName: 'Russian', nativeName: 'Русский' },
-    ],
-    messages: MESSAGES,
-};
+import { previewCatalog, previewLocale } from './preview-catalog.js';
 
 const icon = (
     <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -73,6 +39,7 @@ function SignOutPage(): React.JSX.Element {
                     user={{ name: 'Nino' }}
                     onSignOut={() => void signOut.signOut()}
                 >
+                    <h1 className="p-4 pb-0 text-h2 font-bold">Iveri</h1>
                     <div className="flex gap-2 p-4">
                         {(['works', 'fails', 'hangs'] as const).map((choice) => (
                             <Button
@@ -104,7 +71,7 @@ function SignOutPage(): React.JSX.Element {
 
 export function SignOutPreview(): React.JSX.Element {
     return (
-        <LocaleProvider catalog={CATALOG} storageKey="sign-out-preview">
+        <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
             <MemoryRouter>
                 <SignOutPage />
             </MemoryRouter>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { cn } from '../common/index.js';
@@ -18,17 +18,28 @@ interface CommandPaletteProps {
  * Go anywhere by typing.
  *
  * Mounted only while open, so the query and the highlighted row start clean each time with nothing
- * to reset. Focus stays in the input and the arrow keys move the highlight, which is how a palette
- * is driven; the rows are still real buttons for somebody with a pointer.
+ * to reset. Focus stays in the input, which is a `combobox`, and the arrow keys move the highlight through its
+ * `listbox`, which a screen reader hears by `aria-activedescendant`. Closed, it gives focus back to where it was opened.
  */
 export function CommandPalette({ sections, commands, onClose }: Readonly<CommandPaletteProps>): React.JSX.Element {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState(0);
-    const listRef = useRef<HTMLUListElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLInputElement>(null);
+    const [openedFrom] = useState(() => document.activeElement);
+    const listId = useId();
     const results = filterCommands(sections, commands, query);
     const highlighted = Math.min(selected, Math.max(0, results.length - 1));
+
+    useLayoutEffect(() => {
+        input.current?.focus();
+
+        return (): void => {
+            if (openedFrom instanceof HTMLElement) openedFrom.focus();
+        };
+    }, [openedFrom]);
 
     useEffect(() => {
         listRef.current?.children.item(highlighted)?.scrollIntoView({ block: 'nearest' });
@@ -50,6 +61,9 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
             setSelected(Math.max(highlighted - 1, 0));
+        } else if (event.key === 'Tab') {
+            // Nothing else in here takes focus, and the page behind is not to be reached.
+            event.preventDefault();
         } else if (event.key === 'Enter') {
             const command = results.at(highlighted);
 
@@ -77,7 +91,12 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
                         <SearchIcon />
                     </span>
                     <input
-                        autoFocus
+                        ref={input}
+                        role="combobox"
+                        aria-expanded={results.length > 0}
+                        aria-controls={results.length > 0 ? listId : undefined}
+                        aria-autocomplete="list"
+                        aria-activedescendant={results.length > 0 ? `${listId}-${highlighted}` : undefined}
                         value={query}
                         placeholder={t('shell.search-placeholder')}
                         aria-label={t('shell.search')}
@@ -90,33 +109,42 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
                     />
                 </div>
                 {results.length === 0 ? (
-                    <p className="px-4 py-10 text-center text-small text-muted">{t('shell.search-empty')}</p>
+                    <p role="status" className="px-4 py-10 text-center text-small text-muted">
+                        {t('shell.search-empty')}
+                    </p>
                 ) : (
-                    <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-1.5">
+                    <div
+                        ref={listRef}
+                        id={listId}
+                        role="listbox"
+                        aria-label={t('shell.search')}
+                        className="min-h-0 flex-1 overflow-y-auto p-1.5"
+                    >
                         {results.map((command, index) => (
-                            <li key={`${command.group ?? ''}${command.to}${command.label}`}>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        open(command);
-                                    }}
-                                    onPointerMove={() => {
-                                        setSelected(index);
-                                    }}
-                                    className={cn(
-                                        'flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-label',
-                                        index === highlighted ? 'bg-accent-soft text-accent' : 'text-ink-soft',
-                                    )}
-                                >
-                                    {command.icon !== undefined && <span className="shrink-0">{command.icon}</span>}
-                                    <span className={cn('min-w-0 flex-1', LONG_WORDS)}>{command.label}</span>
-                                    {command.group !== undefined && (
-                                        <span className="shrink-0 text-caption text-faint">{command.group}</span>
-                                    )}
-                                </button>
-                            </li>
+                            <div
+                                key={`${command.group ?? ''}${command.to}${command.label}`}
+                                id={`${listId}-${index}`}
+                                role="option"
+                                aria-selected={index === highlighted}
+                                onClick={() => {
+                                    open(command);
+                                }}
+                                onPointerMove={() => {
+                                    setSelected(index);
+                                }}
+                                className={cn(
+                                    'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left text-label',
+                                    index === highlighted ? 'bg-accent-soft text-accent' : 'text-ink-soft',
+                                )}
+                            >
+                                {command.icon !== undefined && <span className="shrink-0">{command.icon}</span>}
+                                <span className={cn('min-w-0 flex-1', LONG_WORDS)}>{command.label}</span>
+                                {command.group !== undefined && (
+                                    <span className="shrink-0 text-caption text-faint">{command.group}</span>
+                                )}
+                            </div>
                         ))}
-                    </ul>
+                    </div>
                 )}
             </div>
         </div>

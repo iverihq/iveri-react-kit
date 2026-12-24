@@ -18,15 +18,11 @@ import {
 } from '../src/index.js';
 import { ProductShell } from '../src/shell/index.js';
 
+import { previewCatalog, previewLocale } from './preview-catalog.js';
+
 /** The page's words in the three languages the fleet ships, Georgian and Russian at their longest. */
 const WORDS: Record<string, Record<string, string>> = {
     en: {
-        'shell.more': 'More',
-        'shell.section.workspace': 'Workspace',
-        'shell.language': 'Language',
-        'shell.table.show-details': 'Show details',
-        'shell.table.hide-details': 'Hide details',
-        'shell.table.details': 'Details',
         'nav.0': 'My rides',
         'nav.1': 'Request a ride',
         'nav.2': 'Saved places',
@@ -58,12 +54,6 @@ const WORDS: Record<string, Record<string, string>> = {
         primary: 'Request a ride',
     },
     ru: {
-        'shell.more': 'Ещё',
-        'shell.section.workspace': 'Рабочее пространство',
-        'shell.language': 'Язык',
-        'shell.table.show-details': 'Показать подробности',
-        'shell.table.hide-details': 'Скрыть подробности',
-        'shell.table.details': 'Подробности',
         'nav.0': 'Мои поездки',
         'nav.1': 'Заказать поездку',
         'nav.2': 'Сохранённые места',
@@ -95,12 +85,6 @@ const WORDS: Record<string, Record<string, string>> = {
         primary: 'Заказать поездку',
     },
     ka: {
-        'shell.more': 'მეტი',
-        'shell.section.workspace': 'სამუშაო სივრცე',
-        'shell.language': 'ენა',
-        'shell.table.show-details': 'დეტალების ჩვენება',
-        'shell.table.hide-details': 'დეტალების დამალვა',
-        'shell.table.details': 'დეტალები',
         'nav.0': 'ჩემი მგზავრობები',
         'nav.1': 'მგზავრობის შეკვეთა',
         'nav.2': 'შენახული ადგილები',
@@ -131,18 +115,6 @@ const WORDS: Record<string, Record<string, string>> = {
         'status.cancel': 'გააუქმა მგზავრმა',
         primary: 'მგზავრობის შეკვეთა',
     },
-};
-
-const CATALOG = {
-    generatedAt: '2026-12-17T00:00:00.000Z',
-    sourceLocale: 'en',
-    versions: {},
-    locales: [
-        { code: 'en', englishName: 'English', nativeName: 'English' },
-        { code: 'ru', englishName: 'Russian', nativeName: 'Русский' },
-        { code: 'ka', englishName: 'Georgian', nativeName: 'ქართული' },
-    ],
-    messages: WORDS,
 };
 
 const icon = (
@@ -207,6 +179,7 @@ function Page(): React.JSX.Element {
             onSignOut={() => undefined}
         >
             <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
+                <h1 className="text-h1 font-bold">{t('nav.5')}</h1>
                 <div className="w-48">
                     <LocaleSelect label={t('shell.language')} />
                 </div>
@@ -280,10 +253,8 @@ function Page(): React.JSX.Element {
  * nothing on the page scrolls sideways at any width. `document.documentElement.scrollWidth` should equal the window's.
  */
 export function LayoutPreview(): React.JSX.Element {
-    const lang = new URLSearchParams(window.location.search).get('lang') ?? 'en';
-
     return (
-        <LocaleProvider catalog={CATALOG} initialLocale={lang}>
+        <LocaleProvider catalog={previewCatalog(WORDS)} initialLocale={previewLocale('en')}>
             <MemoryRouter initialEntries={['/5']}>
                 <Page />
             </MemoryRouter>

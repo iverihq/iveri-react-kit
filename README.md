@@ -262,6 +262,25 @@ Three rules the components encode, each with a spec:
 
 The close button's name is `web-shell`'s `shell.close`. `?dialog` in the gallery draws all three (`&lang=ru`).
 
+### Keyboard and screen readers (2026-12-24)
+
+`pnpm test:a11y` opens the preview in the Chrome that is installed here (it downloads none) and checks:
+
+- **`components.spec.ts`**: axe over every component, at 375 and 1280, in Georgian, and in Russian and English where the
+  preview has them;
+- **`keyboard.spec.ts`**: every stop of the Tab key is marked and not behind a bar, focus stays in what is open, Escape
+  closes it and focus goes back to the button that opened it;
+- **`motion.spec.ts`**: the sidebar moves only when somebody folds it;
+- **`coverage.spec.ts`**: every exported component is drawn in `preview/`. **A new component needs a place there**;
+  `PartsPreview.tsx` (`?parts`) is for those without a page of their own.
+
+What an app gets with no code: both shells offer "Skip to the page" as the first stop of Tab, once the app's catalogue has
+`web-shell`'s `shell.skip-to-content`; the page's `<main>` is the shell's, so **a page inside a shell draws none of its own**.
+A `TableRow` with `onClick` is pressed with Enter or Space too. Where the row opens a page, put a link in its `isPrimary`
+cell: the link is then the one stop, and a screen reader says where it leads.
+
+`EmptyState` takes `headingLevel` where it is the whole page and so carries its heading. It looks the same.
+
 ### Forgot password (0.26.0)
 
 `SignInLayout` takes `forgotPasswordHref` (and `onForgotPassword`, to navigate with the app's router) and shows

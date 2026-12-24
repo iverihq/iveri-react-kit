@@ -16,8 +16,11 @@ import {
     TextField,
 } from '../src/index.js';
 
+import { previewCatalog, previewLocale } from './preview-catalog.js';
+
 const WORDS = {
     ka: {
+        title: 'კლიენტები',
         open: 'კლიენტის დამატება',
         description: 'სახელი და ტელეფონი საკმარისია, დანარჩენს მოგვიანებით შეავსებთ.',
         name: 'სახელი და გვარი',
@@ -35,6 +38,7 @@ const WORDS = {
         loading: 'იტვირთება კლიენტები',
     },
     ru: {
+        title: 'Клиенты',
         open: 'Добавить клиента',
         description: 'Достаточно имени и телефона, остальное можно заполнить позже.',
         name: 'Имя и фамилия',
@@ -55,17 +59,6 @@ const WORDS = {
 
 type Language = keyof typeof WORDS;
 
-const CATALOG = {
-    generatedAt: '2026-12-24T00:00:00.000Z',
-    sourceLocale: 'ka',
-    versions: {},
-    locales: [
-        { code: 'ka', englishName: 'Georgian', nativeName: 'ქართული' },
-        { code: 'ru', englishName: 'Russian', nativeName: 'Русский' },
-    ],
-    messages: { ka: { 'shell.close': 'დახურვა' }, ru: { 'shell.close': 'Закрыть' } },
-};
-
 function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Element {
     const words = WORDS[language];
     const [open, setOpen] = useState<'none' | 'form' | 'remove'>('none');
@@ -78,6 +71,7 @@ function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Elem
 
     return (
         <main className="mx-auto flex max-w-4xl flex-col gap-6 p-4">
+            <h1 className="text-h1 font-bold">{words.title}</h1>
             <div className="flex flex-wrap gap-2">
                 <Button
                     variant="primary"
@@ -180,10 +174,10 @@ function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Elem
 
 /** `?dialog`: a long form, a question that is refused, and rows that are loading. `&lang=ru` for Russian. */
 export function DialogPreview(): React.JSX.Element {
-    const language = new URLSearchParams(window.location.search).get('lang') === 'ru' ? 'ru' : 'ka';
+    const language = previewLocale() === 'ru' ? 'ru' : 'ka';
 
     return (
-        <LocaleProvider catalog={CATALOG} storageKey={`dialog-preview-${language}`} initialLocale={language}>
+        <LocaleProvider catalog={previewCatalog()} initialLocale={language}>
             <Clients language={language} />
         </LocaleProvider>
     );

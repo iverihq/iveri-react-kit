@@ -40,6 +40,10 @@
       "types": "./dist/dates/index.d.ts",
       "default": "./dist/dates/index.js"
     },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
+    },
     "./theme-check": {
       "types": "./dist/theme-check/index.d.ts",
       "default": "./dist/theme-check/index.js"

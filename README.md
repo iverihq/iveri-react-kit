@@ -16,6 +16,7 @@ The Iveri design foundation and the shared React primitives every panel is built
                             React included, so a React Native app takes it too
 @iveri/react-kit/dates      dates, ranges, relative time, numbers, units and money, right in Georgian in every
                             browser. Reaches no package: no React, no DOM
+@iveri/react-kit/search     finds a name typed in Georgian, Russian or Latin letters. Reaches no package either
 @iveri/react-kit/theme-check
                             findUnknownThemeClasses, for an app's spec: the colour and
                             type-size classes its source names that the theme does not define
@@ -572,6 +573,23 @@ formatList(['ნინო', 'გიორგი', 'ანა'], locale); // ნ�
   changes nothing in `/realtime`), and a check on a device first: the entry reads the time zone's digits with
   `Intl.DateTimeFormat('en-US', …).formatToParts`, and for English and Russian it needs `Intl.RelativeTimeFormat`, which
   social-app's notes say Hermes lacks. An app that shows only dates needs the first alone.
+
+## Finding a name in any letters (`/search`)
+
+A page in Georgian is still typed on with an English or Russian keyboard. `findByName` compares what the letters sound
+like, so "ხინკ", "хинк", "khink" and "xink" all find „ხინკალი“.
+
+```ts
+import { findByName, matchName } from '@iveri/react-kit/search';
+
+const dishes = findByName(menu, typed, (dish) => Object.values(dish.name));
+```
+
+- Names with a word that starts so come first; the rest keep their order. An empty search answers everything.
+- `matchName` says it for one thing: `'start'`, `'inside'` or `null`.
+- ც, ჩ, წ and ჭ count as one letter, and so do კ, ქ and ყ, because Latin cannot tell them apart. A short search may show one or
+  two too many. **It is for names in a list, not for long texts**, where it would find too much.
+- It loads no package, so a phone app can take it.
 
 ## Session refresh
 

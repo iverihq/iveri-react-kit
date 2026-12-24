@@ -517,6 +517,12 @@ every Georgian reader saw `Dec 22, 2026, 7:04 PM`. `@iveri/react-kit/dates` writ
 - `verify-package.mjs` fails if `/dates` reaches any package. The list of clients still to move is
   `iveri-infra/docs/georgian-dates-rollout.md`.
 
+## `/search`: a name in any letters (2026-12-25)
+
+Written for the restaurant's panel; the restaurant's site was the second to need it. The table maps three alphabets to one set of sounds
+and is for comparing only, never for showing. `verify-package.mjs` fails if it reaches any package. It is not a transliteration: what
+Latin cannot tell apart is one sound on purpose, so do not "correct" ჭ to another letter than ჩ.
+
 ## `PageErrorBoundary`: a page that fails says so, and the menu stays (2026-12-24)
 
 No web client had one, so a drawing fault left a blank window. It is in `/shell` because it reads the router. The usage is

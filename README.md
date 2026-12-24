@@ -485,7 +485,14 @@ Chrome has no Georgian data and answers `Intl` in American English (`Dec 22, 202
 and "3 hours ago" through this entry, never through `Intl` directly:
 
 ```ts
-import { formatDate, formatDateRange, formatNumber, formatRelativeTime, formatUnit } from '@iveri/react-kit/dates';
+import {
+    formatDate,
+    formatDateRange,
+    formatList,
+    formatNumber,
+    formatRelativeTime,
+    formatUnit,
+} from '@iveri/react-kit/dates';
 
 formatDate(order.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }); // 22 დეკ. 2026, 19:04
 formatDate('2027-01-08', locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }); // 8 იანვარი
@@ -493,6 +500,7 @@ formatRelativeTime(-3, 'hour', locale); // 3 საათის წინ
 formatDateRange('2027-01-01', '2027-01-02', locale, { dateStyle: 'medium', timeZone: 'UTC' }); // 1–2 იან, 2027
 formatUnit(1.5, 'kilometer', locale); // 1,5 კმ
 formatNumber(0.125, locale, { style: 'percent', maximumFractionDigits: 1 }); // 12,5%
+formatList(['ნინო', 'გიორგი', 'ანა'], locale); // ნინო, გიორგი და ანა
 ```
 
 - `formatDate` takes the options of `Intl.DateTimeFormat`, so a call swaps in place. An option it has no Georgian for is a
@@ -503,6 +511,7 @@ formatNumber(0.125, locale, { style: 'percent', maximumFractionDigits: 1 }); // 
 - `formatUnit(value, unit, locale)` replaces `style: 'unit'`. The units are bytes to terabytes, milliseconds to days, metres,
   kilometres and kilograms, `short` (the default) or `long`. `formatNumber` replaces every other `Intl.NumberFormat`: decimals
   and percentages. Both take the fraction digits.
+- `formatList(names, locale)` replaces `new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)`.
 - A time names its zone with `timeZoneName: 'short'` beside an hour and minutes (`07:05 GMT-5`). `formatZoneName(zone, locale)`
   is the zone alone: `Georgia Standard Time`, in Georgian too, where any other zone says its offset (`GMT+1`).
 - Numbers inside a translated sentence (`#`, `{total, number}`) are Georgian on their own, through `LocaleProvider`.

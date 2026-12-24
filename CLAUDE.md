@@ -509,6 +509,8 @@ every Georgian reader saw `Dec 22, 2026, 7:04 PM`. `@iveri/react-kit/dates` writ
 - **Ranges, numbers, units and zone names came a day later**, each because clients call `Intl` for it. A range copies CLDR down
   to its stray zeros (`01 დეკ. 2026 – 3 იან. 2027`), so Node and Chrome agree. A range of long months is left out, because
   CLDR punctuates it by accident. Only Georgia's own zone has a name in Georgian: the other four hundred say their offset.
+- **`formatList` joins names** (2026-12-24): Chrome wrote Georgian names with the English "and". Only "and", since nothing in
+  the fleet joins with "or".
 - **`LocaleProvider`'s sentences go through the same table**, by the `formatters` of `intl-messageformat` and for `ka` alone.
   Chrome does have Georgian plural rules, so only the digits were wrong. Checked with every sentence of the 51 clients'
   catalogues that holds a number: under Node none changes, and in Chrome only Georgian ones do.

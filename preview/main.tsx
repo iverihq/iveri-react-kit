@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ChartPreview } from './ChartPreview.js';
 import { Gallery } from './Gallery.js';
 import { LayoutPreview } from './LayoutPreview.js';
+import { PageErrorPreview } from './PageErrorPreview.js';
 import { ShellPreview } from './ShellPreview.js';
 import { SignOutPreview } from './SignOutPreview.js';
 import { TwoFactorPreview } from './TwoFactorPreview.js';
@@ -13,6 +14,7 @@ function pageOf(params: URLSearchParams): React.JSX.Element {
     if (params.has('shell')) return <ShellPreview />;
     if (params.has('two-factor')) return <TwoFactorPreview />;
     if (params.has('sign-out')) return <SignOutPreview />;
+    if (params.has('page-error')) return <PageErrorPreview />;
     if (params.has('chart')) return <ChartPreview />;
     if (params.has('layout')) return <LayoutPreview />;
 

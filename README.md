@@ -7,7 +7,7 @@ The Iveri design foundation and the shared React primitives every panel is built
 ```text
 @iveri/react-kit            the components and the i18n runtime, as native ES modules
 @iveri/react-kit/map        RouteMap, a map of a route's stops. `maplibre-gl` is an optional peer
-@iveri/react-kit/shell      AdminShell and ProductShell. `react-router` is an optional peer
+@iveri/react-kit/shell      AdminShell, ProductShell and PageErrorBoundary. `react-router` is an optional peer
 @iveri/react-kit/licence    LicenceBadge and LicencePanel, a company's product licence in a
                             product backoffice. `@iveri/contracts` is an optional peer
 @iveri/react-kit/realtime   openRealtimeSocket and openRealtimeSubscription, a socket to the
@@ -316,6 +316,29 @@ return (
 
 The shells' account menu draws its button busy by itself; another button can read `useIsSigningOut()`. It needs a
 `LocaleProvider` above it and `web-shell`'s `shell.sign-out.*` in the app's catalogue.
+
+### A page that cannot be shown (2026-12-24)
+
+`PageErrorBoundary` catches a fault in drawing a page, so the menu stays and the page area says that this page could not
+be shown, with Try again and a link to the first page. Put it inside the shell, around the pages:
+
+```tsx
+import { AdminShell, PageErrorBoundary } from '@iveri/react-kit/shell';
+
+<AdminShell {...shell}>
+    <PageErrorBoundary homePath="/overview" onError={(error, componentStack) => report(error, componentStack)}>
+        <Outlet />
+    </PageErrorBoundary>
+</AdminShell>;
+```
+
+- `homePath` is `/` when left out. The link is not shown on that page itself.
+- `onError` is optional. The person never sees the technical message; React also writes it to the console.
+- Opening another page is enough to leave the message. Try again reloads the window, which also fetches new scripts after
+  a release. Pages loaded with `lazy` keep their `Suspense`, **inside** this component.
+- It does not catch a failed request, a fault in a click handler or one in the shell itself.
+- It needs a router and a `LocaleProvider` above it, and `web-shell`'s `shell.page-error.title`, `.body`, `.retry` and
+  `.home` in the app's catalogue: pull the translations in the same change.
 
 ### Two-step verification (2026-12-14)
 

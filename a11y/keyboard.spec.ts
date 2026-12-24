@@ -138,6 +138,15 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it.each([
+        ['?shell', 'მთავარი · HR'],
+        ['?shell=admin', 'შვებულების წესები და გამონაკლისები · კლინიკის მართვის პანელი'],
+    ])('names the tab in %s after the open page', async (address, title) => {
+        const page = await open(address);
+        await expect.poll(() => page.title()).toBe(title);
+        await page.close();
+    });
+
     it.each([PHONE, LAPTOP])('opens the account menu, walks it and gives focus back', async (size) => {
         const page = await open('?shell', { size });
         await tabTo(page, /ანგარიში/u);

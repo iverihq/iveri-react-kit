@@ -578,3 +578,18 @@ otherwise, so that duration gave every element on the page a transition, and a `
 once in the shape it had only tried.
 
 Not checked: a real screen reader, a real phone, Safari and Firefox.
+
+## The tab's title takes a key, never a text (2026-12-24)
+
+`src/page-title/`. 34 sites never changed `document.title`. The obvious piece reads the page's `h1`, and **must not exist**:
+many detail pages are headed by a client's, an employee's or a patient's name, and a title outlives the page in the browser's
+history. So `usePageTitle` takes `headingKey` and passes `t` no values, and there is no way in for a finished text.
+
+- **The frames give the default** (`useTitlePlace`, not exported): the navigation's label, which is the product's own word. An
+  app that ever puts a person's or a customer's name in its navigation must not wrap itself in `PageTitleProvider`.
+- **Nothing happens without the provider**, so that an app with a title of its own (Unibox's and the queue's counts) is not
+  overwritten by an upgrade.
+- **The inner of two pages wins by an order taken while drawing.** Effects run child first, so the last to speak is the outer
+  one on the first paint and the inner one later.
+- React 19's own `<title>` was not used: React leaves it undefined which one counts when there are several, and `index.html`
+  always holds one.

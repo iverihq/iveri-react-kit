@@ -1,6 +1,7 @@
 import { MemoryRouter } from 'react-router';
 
 import { LocaleProvider } from '../src/i18n/index.js';
+import { PageTitleProvider } from '../src/page-title/index.js';
 import { AdminShell, ProductShell } from '../src/shell/index.js';
 
 import { previewCatalog, previewLocale } from './preview-catalog.js';
@@ -39,10 +40,12 @@ const ADMIN_SECTIONS = [
     },
 ];
 
+const ADMIN_PRODUCT = 'კლინიკის მართვის პანელი';
+
 function AdminShellPreview(): React.JSX.Element {
     return (
         <AdminShell
-            productName="კლინიკის მართვის პანელი"
+            productName={ADMIN_PRODUCT}
             sections={ADMIN_SECTIONS}
             user={{ name: 'ალექსანდრე ჯავახიშვილი-ორბელიანი', detail: 'ჯანმრთელობის ცენტრი „მედიკლინიკა"' }}
             onSignOut={() => undefined}
@@ -57,26 +60,30 @@ export function ShellPreview(): React.JSX.Element {
     if (new URLSearchParams(window.location.search).get('shell') === 'admin') {
         return (
             <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
-                <MemoryRouter initialEntries={['/1']}>
-                    <AdminShellPreview />
-                </MemoryRouter>
+                <PageTitleProvider productName={ADMIN_PRODUCT}>
+                    <MemoryRouter initialEntries={['/1']}>
+                        <AdminShellPreview />
+                    </MemoryRouter>
+                </PageTitleProvider>
             </LocaleProvider>
         );
     }
 
     return (
         <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
-            <MemoryRouter initialEntries={['/0']}>
-                <ProductShell
-                    productName="HR"
-                    items={ITEMS}
-                    primaryAction={{ to: '/new', label: 'შვებულების მოთხოვნა' }}
-                    user={{ name: 'Nino Beridze' }}
-                    onSignOut={() => undefined}
-                >
-                    <h1 className="p-4 text-body text-ink">მთავარი</h1>
-                </ProductShell>
-            </MemoryRouter>
+            <PageTitleProvider productName="HR">
+                <MemoryRouter initialEntries={['/0']}>
+                    <ProductShell
+                        productName="HR"
+                        items={ITEMS}
+                        primaryAction={{ to: '/new', label: 'შვებულების მოთხოვნა' }}
+                        user={{ name: 'Nino Beridze' }}
+                        onSignOut={() => undefined}
+                    >
+                        <h1 className="p-4 text-body text-ink">მთავარი</h1>
+                    </ProductShell>
+                </MemoryRouter>
+            </PageTitleProvider>
         </LocaleProvider>
     );
 }

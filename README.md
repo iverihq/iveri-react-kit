@@ -281,6 +281,35 @@ cell: the link is then the one stop, and a screen reader says where it leads.
 
 `EmptyState` takes `headingLevel` where it is the whole page and so carries its heading. It looks the same.
 
+### The name of the browser's tab (2026-12-24)
+
+"Companies · Iveri console" instead of the same product name on every page: it tells ten open tabs, the browser's history and
+a screen reader's list of windows apart. One wrapper, inside `LocaleProvider` and around the router:
+
+```tsx
+<PageTitleProvider productName={t('auth.product')}>
+    <BrowserRouter>…</BrowserRouter>
+</PageTitleProvider>
+```
+
+That alone names every page that is in the navigation of `AdminShell` or `ProductShell`, by its label there, in the reader's
+language. A page that is not there (signing in, a new password) or needs a closer name says so:
+
+```tsx
+usePageTitle({ headingKey: 'login.title' });
+```
+
+- **It takes a key and no values, never a text.** A title stays in the browser's history, in tabs synced to other devices and
+  on a shared screen, so a client's name, a phone number or a ticket must not be able to get there. A page whose heading is a
+  name passes the general word: `usePageTitle({ headingKey: 'client.title' })`, "Client". Where the navigation's word
+  ("Clients") is good enough, it passes nothing.
+- The key is written under a property ending in `Key`, so each app's `catalog.spec.ts` sees it.
+- Leaving the page gives the title back. Of two pages one inside the other the inner one names the tab.
+- `useTitleCount(waiting)` puts "(3)" in front, for somebody who has another tab in front; `useTitleCount(20, true)` says "(20+)".
+- **An app that wraps itself takes out its own `document.title = …`**, or the two overwrite each other. Without the wrapper
+  nothing changes, and the two hooks do nothing, so a page can still be tested alone.
+- A public page that search engines read has its own title and description from its server; this is not for it.
+
 ### Forgot password (0.26.0)
 
 `SignInLayout` takes `forgotPasswordHref` (and `onForgotPassword`, to navigate with the app's router) and shows

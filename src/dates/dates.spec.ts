@@ -40,13 +40,16 @@ const everyOf = (shapes: Shapes): Record<string, string | undefined>[] =>
 const dates = everyOf(DATE_SHAPES);
 const times = everyOf(TIME_SHAPES);
 /** Everything the tables allow, which is what the types allow: the types are derived from the same tables. */
-const everyOption = [
-    ...dates,
-    ...times,
-    ...dates.flatMap((date) => times.map((time) => ({ ...date, ...time }))),
-    ...combinations({ dateStyle: DATE_STYLES, timeStyle: [undefined, ...TIME_STYLES] }),
-    ...TIME_STYLES.map((timeStyle) => ({ timeStyle })),
-] as DateFormatOptions[];
+const everyOption = Object.entries({
+    'a date or a time alone': [...dates, ...times],
+    ...Object.fromEntries(
+        times.map((time) => [`a date with ${JSON.stringify(time)}`, dates.map((date) => ({ ...date, ...time }))]),
+    ),
+    'a named style': [
+        ...combinations({ dateStyle: DATE_STYLES, timeStyle: [undefined, ...TIME_STYLES] }),
+        ...TIME_STYLES.map((timeStyle) => ({ timeStyle })),
+    ],
+}) as [kind: string, asked: DateFormatOptions[]][];
 
 /** Each month and weekday, one- and two-digit days, midnight, and a day that differs between the zones. */
 const instants = [
@@ -57,6 +60,11 @@ const instants = [
     new Date('1999-12-31T23:59:59Z'),
 ];
 const zones = ['UTC', 'Asia/Tbilisi', 'America/New_York', 'Asia/Kolkata'];
+
+/** Each case once per zone, as the rows `it.each` takes. */
+const inEveryZone = <T>(cases: readonly (readonly [kind: string, asked: T])[]): [string, string, T][] =>
+    zones.flatMap((timeZone) => cases.map(([kind, asked]): [string, string, T] => [kind, timeZone, asked]));
+
 const units: RelativeTimeUnit[] = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
 
 const measures: MeasureUnit[] = [
@@ -91,19 +99,21 @@ afterEach(() => vi.restoreAllMocks());
  * CLDR changed a word: change the table, not the spec.
  */
 describe('Georgian is what CLDR writes', () => {
-    it('for every option a date or a time takes', () => {
-        const differences = zones.flatMap((timeZone) =>
-            everyOption.flatMap((option) => {
-                const options = { ...option, timeZone } as DateFormatOptions;
-                const cldr = new Intl.DateTimeFormat('ka', options);
+    it('is asked about every option a date or a time takes', () => {
+        expect(everyOption.flatMap(([, asked]) => asked).length).toBeGreaterThan(400);
+    });
 
-                return instants
-                    .filter((at) => formatDate(at, 'ka', options) !== cldr.format(at))
-                    .map((at) => `${JSON.stringify(options)}: ${formatDate(at, 'ka', options)} / ${cldr.format(at)}`);
-            }),
-        );
+    /** One test per zone and kind: all of them in one took longer than a test may on a busy machine. */
+    it.each(inEveryZone(everyOption))('for %s, in %s', (_kind, timeZone, asked) => {
+        const differences = asked.flatMap((option) => {
+            const options: DateFormatOptions = { ...option, timeZone };
+            const cldr = new Intl.DateTimeFormat('ka', options);
 
-        expect(everyOption.length).toBeGreaterThan(400);
+            return instants
+                .filter((at) => formatDate(at, 'ka', options) !== cldr.format(at))
+                .map((at) => `${JSON.stringify(options)}: ${formatDate(at, 'ka', options)} / ${cldr.format(at)}`);
+        });
+
         expect(differences).toEqual([]);
     });
 
@@ -154,21 +164,27 @@ describe('Georgian is what CLDR writes', () => {
         }
     });
 
-    it('for every range of days, within a month, across one and across a year', () => {
-        const days = Array.from({ length: 60 }, (_, step) => new Date(Date.UTC(2026, 10, 1 + step * 7, 21, 30)));
-        const pairs = days.flatMap((from, index) => days.slice(index).map((to) => [from, to] as const));
-        const near = days.map((from) => [from, new Date(from.getTime() + 86_400_000)] as const);
+    it.each(
+        inEveryZone<{ dateStyle: 'medium' } | { day: 'numeric'; month: 'short' }>([
+            ['a medium date', { dateStyle: 'medium' }],
+            ['a day and a month', { day: 'numeric', month: 'short' }],
+        ]),
+    )(
+        'for every range of days written as %s, in %s, within a month, across one and across a year',
+        (_kind, timeZone, option) => {
+            const days = Array.from({ length: 60 }, (_, step) => new Date(Date.UTC(2026, 10, 1 + step * 7, 21, 30)));
+            const pairs = days.flatMap((from, index) => days.slice(index).map((to) => [from, to] as const));
+            const near = days.map((from) => [from, new Date(from.getTime() + 86_400_000)] as const);
+            const options: DateRangeOptions = { ...option, timeZone };
+            const cldr = new Intl.DateTimeFormat('ka', options);
 
-        for (const timeZone of zones) {
-            for (const option of [{ dateStyle: 'medium' }, { day: 'numeric', month: 'short' }] as const) {
-                const options: DateRangeOptions = { ...option, timeZone };
-                const cldr = new Intl.DateTimeFormat('ka', options);
-                for (const [from, to] of [...pairs, ...near]) {
-                    expect(formatDateRange(from, to, 'ka', options)).toBe(cldr.formatRange(from, to));
-                }
-            }
-        }
-    });
+            const differences = [...pairs, ...near]
+                .map(([from, to]) => [formatDateRange(from, to, 'ka', options), cldr.formatRange(from, to)] as const)
+                .filter(([ours, theirs]) => ours !== theirs);
+
+            expect(differences).toEqual([]);
+        },
+    );
 
     it('for a list of any length, one name and none included', () => {
         const cldr = new Intl.ListFormat('ka', { type: 'conjunction' });

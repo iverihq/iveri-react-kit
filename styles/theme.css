@@ -354,3 +354,11 @@ select:not([multiple], [size]) {
 .iveri-table[data-table-layout='cards'] td[data-label='']:not([data-primary]) {
     justify-content: flex-end;
 }
+
+/*
+ * The page behind an open `Dialog` stays where it was. The browser puts it out of reach of a press and of the keyboard,
+ * but still lets a wheel or a finger scroll it.
+ */
+html:has(dialog.iveri-dialog[open]) {
+    overflow: hidden;
+}

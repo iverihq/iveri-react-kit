@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Button } from '../component/Button.js';
+import { openModal } from '../component/open-modal.js';
 import { Spinner } from '../component/Spinner.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
@@ -98,15 +99,6 @@ function SignOutDialog({ signOut }: Readonly<{ signOut: SignOutState }>): React.
             )}
         </dialog>
     );
-}
-
-/** jsdom draws a `dialog` but has no `showModal`, and every app's specs render this. */
-function openModal(dialog: HTMLDialogElement): void {
-    if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-    } else {
-        dialog.setAttribute('open', '');
-    }
 }
 
 function stopPropagation(event: React.SyntheticEvent): void {

@@ -187,8 +187,9 @@ checkbox so the base layer is proved rather than assumed.
 ## Components
 
 ```text
-Avatar  Badge  Button  CheckboxField  EmptyState  Field  PageHeader  Panel  SegmentedControl
-SelectField  Skeleton  SkeletonText  Spinner  StatCard  Table  TextAreaField  TextField
+Avatar  Badge  Button  CheckboxField  ConfirmDialog  Dialog  EmptyState  Field  PageHeader  Panel
+SegmentedControl  SelectField  Skeleton  SkeletonRows  SkeletonText  Spinner  StatCard  Table
+TextAreaField  TextField
 SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm  DeleteAccountForm
 TwoFactorSignInStep  TwoFactorChallengeForm  TwoFactorEnrollment  TwoFactorSettings  TotpSetup
 RecoveryCodesList  TwoFactorCodeField  WorkspaceTwoFactorSetting
@@ -227,6 +228,39 @@ Three rules the components encode, each with a spec:
   no colour at all.
 - **`SegmentedControl` is a radio group**, so arrow keys move through it and a screen reader
   announces the position — behaviour a row of buttons does not have and would have to fake.
+
+### Dialogs, and rows that are loading (2026-12-24)
+
+```tsx
+{
+    isAdding && (
+        <Dialog
+            title={t('clients.add')}
+            onClose={close}
+            onSubmit={form.handleSubmit(save)}
+            isBusy={isSaving}
+            footer={
+                <Button type="submit" variant="primary" isLoading={isSaving}>
+                    {t('clients.save')}
+                </Button>
+            }
+        >
+            <TextField label={t('clients.name')} autoFocus {...form.register('name')} />
+        </Dialog>
+    );
+}
+```
+
+- **Render a `Dialog` only while it is open**, and outside any other `<form>`. The title and the footer stay in sight while
+  the content scrolls. With `onSubmit` the whole dialog is one form (`noValidate`: your own messages, in the reader's
+  language). `size` is `sm`, `md` or `lg`.
+- Escape, the close button and a press outside call `onClose`. A press outside does nothing once something was typed, and
+  nothing closes it while `isBusy`.
+- **`ConfirmDialog`** is one question: `title`, `children` (what will happen), `confirmLabel`, `cancelLabel`, `isDanger`,
+  `isPending`, and `error`, a sentence of yours that stays in the dialog.
+- **`SkeletonRows`** (`label`, `rows`, `columns`) stands in for a list or a table that is loading.
+
+The close button's name is `web-shell`'s `shell.close`. `?dialog` in the gallery draws all three (`&lang=ru`).
 
 ### Forgot password (0.26.0)
 

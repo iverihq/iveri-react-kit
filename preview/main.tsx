@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 
 import { ChartPreview } from './ChartPreview.js';
+import { DialogPreview } from './DialogPreview.js';
 import { Gallery } from './Gallery.js';
 import { LayoutPreview } from './LayoutPreview.js';
 import { PageErrorPreview } from './PageErrorPreview.js';
@@ -15,6 +16,7 @@ function pageOf(params: URLSearchParams): React.JSX.Element {
     if (params.has('two-factor')) return <TwoFactorPreview />;
     if (params.has('sign-out')) return <SignOutPreview />;
     if (params.has('page-error')) return <PageErrorPreview />;
+    if (params.has('dialog')) return <DialogPreview />;
     if (params.has('chart')) return <ChartPreview />;
     if (params.has('layout')) return <LayoutPreview />;
 

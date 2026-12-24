@@ -226,6 +226,9 @@ container query, not a screen breakpoint, because one screen holds the steps bot
 restaurant-web drew its own vertical `OrderProgress` for the same collision and can come back to this. The gallery's
 Progress section draws both forms with the fleet's longest labels.
 
+**In a row the connector belongs to the step it leaves and runs from mark edge to mark edge** (2026-12-24). It belonged
+to the next step and ran from centre to centre, so it was painted after the previous mark and struck through its number.
+
 ## The top bar's page name is never broken inside a word (2026-11-27, 0.30.2)
 
 `AdminShell`'s top bar names the page beside the panel's own controls, which at 375 wide leaves about a hundred pixels:
@@ -511,3 +514,16 @@ every Georgian reader saw `Dec 22, 2026, 7:04 PM`. `@iveri/react-kit/dates` writ
   catalogues that holds a number: under Node none changes, and in Chrome only Georgian ones do.
 - `verify-package.mjs` fails if `/dates` reaches any package. The list of clients still to move is
   `iveri-infra/docs/georgian-dates-rollout.md`.
+
+## `PageErrorBoundary`: a page that fails says so, and the menu stays (2026-12-24)
+
+No web client had one, so a drawing fault left a blank window. It is in `/shell` because it reads the router. The usage is
+in the README; its strings are `web-shell`'s `shell.page-error.*`.
+
+- **Try again reloads the window.** A page may fail because a release replaced the scripts this tab knows, and React
+  remembers a script it could not load, so drawing the page again would fail in the same way for ever.
+- **It recovers on a new path or query, not on every navigation.** A page that rewrites its own address and then fails
+  would otherwise be drawn, fail and be drawn again without end.
+- **`onError` runs in a microtask**, so a reporter that throws cannot take the error page down with it.
+- **The technical message is never on the screen.** React writes it to the console, and `onError` gets it.
+- It replaces conduit-tenant-admin-web's own `PageBoundary`, whose `Suspense` stays in the app, inside this one.

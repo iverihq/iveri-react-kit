@@ -44,6 +44,18 @@ describe('StatusSteps', () => {
         expect(toUpcoming?.classList.contains('bg-line')).toBe(true);
     });
 
+    it('starts a row connector at the edge of its own mark and draws the mark over it', () => {
+        const { container } = render(<StatusSteps steps={STEPS} />);
+        const connectors = [...container.querySelectorAll('span.\\@lg\\:block')];
+
+        for (const connector of connectors) {
+            expect(connector.classList.contains('left-[calc(50%+0.875rem)]')).toBe(true);
+            expect(connector.classList.contains('w-[calc(100%-1.75rem)]')).toBe(true);
+            expect(connector.nextElementSibling?.classList.contains('rounded-full')).toBe(true);
+        }
+        expect(connectors.map((connector) => connector.classList.contains('bg-accent'))).toEqual([true, false]);
+    });
+
     it('never breaks a label inside a word', () => {
         const { container } = render(<StatusSteps steps={STEPS} />);
 

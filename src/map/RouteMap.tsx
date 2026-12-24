@@ -157,7 +157,19 @@ export function RouteMap({
         }
     }, [stops]);
 
-    return <div ref={container} role="application" aria-label={ariaLabel} className={cn('h-full w-full', className)} />;
+    return (
+        <div
+            ref={container}
+            role="application"
+            aria-label={ariaLabel}
+            className={cn(
+                'h-full w-full',
+                // The map takes focus to be moved with the arrow keys, and its container cuts off a mark drawn outside it.
+                '[&_canvas:focus-visible]:outline-2! [&_canvas:focus-visible]:-outline-offset-2! [&_canvas:focus-visible]:outline-accent!',
+                className,
+            )}
+        />
+    );
 }
 
 function draw(

@@ -1,6 +1,6 @@
-import { cn } from '../common/index.js';
+import { useId } from 'react';
 
-import { FOCUS_RING } from './Button.js';
+import { cn } from '../common/index.js';
 
 interface Segment<TValue extends string> {
     value: TValue;
@@ -38,6 +38,9 @@ export function SegmentedControl<TValue extends string>({
     size = 'md',
     className,
 }: Readonly<SegmentedControlProps<TValue>>): React.JSX.Element {
+    // Not the label: two filters with one label on a page would be one group to the browser, with one choice between them.
+    const name = useId();
+
     return (
         <div
             role="radiogroup"
@@ -65,13 +68,15 @@ export function SegmentedControl<TValue extends string>({
                             isSelected
                                 ? 'bg-surface text-ink shadow-sm'
                                 : 'text-muted hover:bg-raised hover:text-ink-soft',
-                            'focus-within:outline-hidden',
-                            FOCUS_RING.replaceAll('focus-visible:', 'has-[:focus-visible]:'),
+                            // `FOCUS_RING`, for the radio inside. Written out: Tailwind compiles only names it can read here,
+                            // and one put together at run time drew nothing.
+                            'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent',
+                            'has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface',
                         )}
                     >
                         <input
                             type="radio"
-                            name={label}
+                            name={name}
                             value={segment.value}
                             checked={isSelected}
                             onChange={() => {

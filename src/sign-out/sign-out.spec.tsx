@@ -107,7 +107,7 @@ const pass = (ms: number): Promise<void> =>
         await vi.advanceTimersByTimeAsync(ms);
     });
 const isSignedIn = (): boolean => screen.queryByText('sign-in form') === null;
-const press = (name: string): void => {
+const press = (name: string | RegExp): void => {
     fireEvent.click(screen.getByRole('button', { name }));
 };
 
@@ -287,7 +287,7 @@ describe('a second press and a slow answer', () => {
 
     it('draws the menu’s button busy, and ignores a press on it', async () => {
         const app = renderApp(never);
-        press('shell.account');
+        press(/shell\.account/u);
         press('shell.sign-out');
         await pass(0);
 

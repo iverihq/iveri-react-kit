@@ -7,6 +7,7 @@ import {
     useLayoutEffect,
     useRef,
     useState,
+    type KeyboardEvent,
     type ReactNode,
     type ThHTMLAttributes,
     type TdHTMLAttributes,
@@ -208,6 +209,11 @@ interface TableRowProps {
     children: ReactNode;
     /** Marks the row the page is showing detail for. */
     isSelected?: boolean;
+    /**
+     * Pressing the row anywhere. The keyboard reaches it too: the row takes focus and Enter or Space presses it, unless
+     * its `isPrimary` cell holds a link, which is then the one stop for the same place. That link is the better form
+     * where the row opens a page, because a screen reader says where it leads.
+     */
     onClick?: () => void;
     className?: string;
 }
@@ -245,21 +251,46 @@ export function TableRow({
     const [isOpen, setIsOpen] = useState(false);
     const detailsId = useId();
     const isInteractive = onClick !== undefined;
+    const element = useRef<HTMLTableRowElement>(null);
+
+    // Read from the page, like the table's own labels: a cell may draw its link in a component of its own.
+    useLayoutEffect(() => {
+        if (element.current === null) return;
+
+        const hasLink = element.current.querySelector('[data-primary] a[href]') !== null;
+        if (isInteractive && !hasLink) element.current.tabIndex = 0;
+        else element.current.removeAttribute('tabindex');
+    });
     const hasToggle = table !== null && table.lowColumns.length > 0 && section !== null;
     const isCompact = table?.layout === 'compact';
     const showsDetails = hasToggle && isCompact && isOpen && section === 'body';
 
     const row = (
         <tr
+            ref={element}
             role="row"
             onClick={onClick}
+            onKeyDown={
+                isInteractive
+                    ? (event: KeyboardEvent<HTMLTableRowElement>): void => {
+                          // A key pressed on a button inside the row is that button's.
+                          if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' '))
+                              return;
+
+                          event.preventDefault();
+                          onClick();
+                      }
+                    : undefined
+            }
             aria-selected={isSelected || undefined}
             className={cn(
                 'transition-colors duration-fast',
                 // The wash is a mixed tint rather than the navy at low alpha, which goes grey
                 // and leaves a selected row looking merely hovered.
                 isSelected ? 'bg-accent-soft' : 'bg-surface',
-                isInteractive && 'cursor-pointer hover:bg-raised',
+                // An outline, not `FOCUS_RING`: a table row draws no shadow.
+                isInteractive &&
+                    'cursor-pointer hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                 showsDetails && 'border-b-0',
                 className,
             )}

@@ -64,7 +64,7 @@ describe('AdminShell', () => {
         // jsdom measures nothing, so this pins the rule rather than the pixels: a Georgian word cut short is a
         // different word, and the sidebar, the header and the account button are where long names land.
         renderShell();
-        fireEvent.click(screen.getByRole('button', { name: 'shell.account' }));
+        fireEvent.click(screen.getByRole('button', { name: /shell\.account/u }));
 
         expect(document.querySelector('.truncate')).toBeNull();
         expect(document.querySelector('[class*="text-ellipsis"]')).toBeNull();
@@ -150,17 +150,74 @@ describe('AdminShell', () => {
         renderShell();
 
         fireEvent.keyDown(window, { key: 'k', metaKey: true });
-        fireEvent.change(screen.getByRole('textbox', { name: 'shell.search' }), { target: { value: 'new' } });
+        fireEvent.change(screen.getByRole('combobox', { name: 'shell.search' }), { target: { value: 'new' } });
 
-        expect(screen.getByRole('button', { name: /New product/u })).toBeTruthy();
-        expect(screen.queryByRole('button', { name: /Customers/u })).toBeNull();
+        const search = screen.getByRole('combobox', { name: 'shell.search' });
+        const found = screen.getByRole('option', { name: /New product/u });
+        expect(found.getAttribute('aria-selected')).toBe('true');
+        expect(search.getAttribute('aria-activedescendant')).toBe(found.id);
+        expect(screen.queryByRole('option', { name: /Customers/u })).toBeNull();
+    });
+
+    it('gives focus back to what opened the search box, and keeps Tab inside it', () => {
+        renderShell();
+        const opener = screen.getByRole('button', { name: /shell\.search/u });
+        opener.focus();
+        fireEvent.click(opener);
+        const search = screen.getByRole('combobox', { name: 'shell.search' });
+
+        expect(document.activeElement).toBe(search);
+        expect(fireEvent.keyDown(search, { key: 'Tab' })).toBe(false);
+
+        fireEvent.keyDown(search, { key: 'Escape' });
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it('closes the account menu on Escape or when focus leaves it, and gives focus back on Escape', async () => {
+        renderShell();
+        const user = userEvent.setup();
+        const account = screen.getByRole('button', { name: /shell\.account/u });
+        await user.click(account);
+        await user.tab();
+        await user.keyboard('{Escape}');
+
+        expect(account.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(account);
+
+        await user.click(account);
+        await user.tab({ shift: true });
+        expect(account.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('offers no skip link while the catalogue has no words for it', () => {
+        renderShell();
+
+        expect(screen.queryByText('shell.skip-to-content')).toBeNull();
+    });
+
+    it('gives the sidebar a transition only while somebody folds it', () => {
+        vi.useFakeTimers();
+        try {
+            renderShell();
+            expect(sidebar().className).not.toContain('transition-');
+
+            fireEvent.click(screen.getByRole('button', { pressed: false }));
+            expect(sidebar().className).toContain('transition-[width]');
+
+            act(() => {
+                vi.advanceTimersByTime(1000);
+            });
+            expect(sidebar().className).not.toContain('transition-');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('closes the search box on Escape', () => {
         renderShell();
 
         fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-        fireEvent.keyDown(screen.getByRole('textbox', { name: 'shell.search' }), { key: 'Escape' });
+        fireEvent.keyDown(screen.getByRole('combobox', { name: 'shell.search' }), { key: 'Escape' });
 
         expect(screen.queryByRole('dialog')).toBeNull();
     });
@@ -292,7 +349,7 @@ describe('AdminShell', () => {
 
 /** The sidebar, found whatever role it has at the moment; while it is hidden it has none a query would match. */
 function sidebar(): HTMLElement {
-    const element = document.querySelector('aside');
+    const element = document.querySelector<HTMLElement>('[role="complementary"], [role="dialog"]');
 
     if (element === null) throw new Error('No sidebar');
 

@@ -9,6 +9,8 @@ interface EmptyStateProps {
     icon?: ReactNode;
     /** `compact` fits inside a card beside other content; `full` owns the page area. */
     size?: 'compact' | 'full';
+    /** For an empty state that is the whole page and so carries its heading. It looks the same. */
+    headingLevel?: 1 | 2 | 3;
     className?: string;
 }
 
@@ -25,8 +27,11 @@ export function EmptyState({
     action,
     icon,
     size = 'full',
+    headingLevel,
     className,
 }: Readonly<EmptyStateProps>): React.JSX.Element {
+    const Title = headingLevel === undefined ? 'p' : (`h${headingLevel}` as const);
+
     return (
         <div
             className={cn(
@@ -47,9 +52,9 @@ export function EmptyState({
                 </div>
             )}
             <div className="flex max-w-md flex-col gap-1.5">
-                <p className={cn('font-display font-semibold text-ink', size === 'full' ? 'text-h3' : 'text-body')}>
+                <Title className={cn('font-display font-semibold text-ink', size === 'full' ? 'text-h3' : 'text-body')}>
                     {title}
-                </p>
+                </Title>
                 {description !== undefined && <p className="text-small text-muted">{description}</p>}
             </div>
             {action !== undefined && <div className="pt-1">{action}</div>}

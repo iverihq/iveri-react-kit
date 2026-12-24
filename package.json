@@ -104,7 +104,7 @@
     "@iveri/contracts": "^0.100.0",
     "@iveri/eslint-config": "^0.2.3",
     "@iveri/prettier-config": "^0.1.0",
-    "@iveri/tokens": "^0.2.1",
+    "@iveri/tokens": "^0.2.2",
     "@iveri/tsconfig": "^0.2.1",
     "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",

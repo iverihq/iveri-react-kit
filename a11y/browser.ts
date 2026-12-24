@@ -41,38 +41,20 @@ export function useBrowser(): (address: string, options?: OpenOptions) => Promis
     };
 }
 
-/**
- * Text the design draws paler than WCAG's 4.5 : 1, found by the first run (2026-12-24) and left as it is, because a
- * darker tone changes how every panel looks and is not this check's to decide. Nothing else may join it unnoticed: a
- * new piece of pale text fails here.
- */
-const KNOWN_PALE_TEXT = [
-    // `text-faint`, 2.9 : 1: the small capitals above a page's title and a figure, and a chart's axis.
-    'p.uppercase.text-faint',
-    'figure [aria-hidden="true"] .text-faint, figure [aria-hidden="true"].text-faint *',
-    // The same tone in the command palette: a destination's section, and the shortcut on the search button.
-    '[role="option"] > .text-faint',
-    'kbd.text-faint',
-    // White at 45 %, 4.1 : 1: a section's name in the navy sidebar.
-    'nav span.uppercase',
-].join(', ');
-
 /** What axe finds on the page as it is now, one line for each element, short enough to act on. */
 export async function faultsOf(page: Page): Promise<string[]> {
     await page.evaluate(axe.source);
 
-    return page.evaluate(async (knownPaleText) => {
+    return page.evaluate(async () => {
         const { axe: loaded } = window as unknown as { axe: typeof axe };
-        const result = await loaded.run(document, { resultTypes: ['violations'], elementRef: true });
+        const result = await loaded.run(document, { resultTypes: ['violations'] });
 
         return result.violations.flatMap((violation) =>
-            violation.nodes
-                .filter((node) => violation.id !== 'color-contrast' || node.element?.matches(knownPaleText) !== true)
-                .map((node) => {
-                    const why = [...node.any, ...node.all, ...node.none].map((check) => check.message).join(' ');
+            violation.nodes.map((node) => {
+                const why = [...node.any, ...node.all, ...node.none].map((check) => check.message).join(' ');
 
-                    return `${violation.id}: ${node.html.slice(0, 160)} (${why.slice(0, 200)})`;
-                }),
+                return `${violation.id}: ${node.html.slice(0, 160)} (${why.slice(0, 200)})`;
+            }),
         );
-    }, KNOWN_PALE_TEXT);
+    });
 }

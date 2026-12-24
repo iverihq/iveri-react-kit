@@ -559,8 +559,8 @@ spec covers. It is not part of `pnpm test`: jsdom lays nothing out, and focus th
 
 - **A mark is compared as a picture, not as styles.** `SegmentedControl` put its ring's class names together at run time, so
   Tailwind never compiled them, and a ring that a rounded list cuts off is there in the styles too.
-- **`KNOWN_PALE_TEXT` in `a11y/browser.ts` lists the text below 4.5 : 1** (`text-faint`, and white at 45 % in the sidebar).
-  Making it darker changes every panel, so it waits for a decision. Do not add to the list: use `text-muted`.
+- **All text reads at 4.5 : 1 or more, and the check knows no exceptions.** The first run found `text-faint` at 3.1 and a
+  section's name in the navy sidebar at 4.1; both were made stronger the same day (`#666E84` in `@iveri/tokens`, white at 55 %).
 - **The account button opens a disclosure, not a `menu`**: it holds a dropdown. Its name is its text, so that somebody who
   says a person's name to press it is understood, and `getByRole('button', { name: 'Account' })` no longer finds it.
 - **The command palette is a `combobox` with a `listbox`**, its rows `option`s and not buttons. Focus never leaves the input.

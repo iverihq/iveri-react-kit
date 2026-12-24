@@ -262,7 +262,7 @@ export function AdminShell({
                             {section.label !== undefined && (
                                 <span
                                     className={cn(
-                                        'px-3 pb-1.5 text-2xs font-semibold uppercase tracking-wider text-white/45',
+                                        'px-3 pb-1.5 text-2xs font-semibold uppercase tracking-wider text-white/55',
                                         LONG_WORDS,
                                         isCollapsed && 'lg:hidden',
                                     )}

@@ -84,22 +84,23 @@ export function StatusSteps({
                             className="relative flex min-w-0 items-start gap-3 pb-4 last:pb-0 @lg:flex-1 @lg:flex-col @lg:items-center @lg:gap-2 @lg:pb-0 @lg:text-center"
                         >
                             {next !== null && (
-                                <span
-                                    className={cn(
-                                        'absolute bottom-0 left-3.5 top-7 w-0.5 -translate-x-1/2 @lg:hidden',
-                                        connectorClass(next.state),
-                                    )}
-                                    aria-hidden="true"
-                                />
-                            )}
-                            {index > 0 && (
-                                <span
-                                    className={cn(
-                                        'absolute right-1/2 top-3.5 hidden h-0.5 w-full -translate-y-1/2 @lg:block',
-                                        connectorClass(step.state),
-                                    )}
-                                    aria-hidden="true"
-                                />
+                                <>
+                                    <span
+                                        className={cn(
+                                            'absolute bottom-0 left-3.5 top-7 w-0.5 -translate-x-1/2 @lg:hidden',
+                                            connectorClass(next.state),
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                    {/* Edge to edge: a line from centre to centre is painted over the mark it leaves. */}
+                                    <span
+                                        className={cn(
+                                            'absolute left-[calc(50%+0.875rem)] top-3.5 hidden h-0.5 w-[calc(100%-1.75rem)] -translate-y-1/2 @lg:block',
+                                            connectorClass(next.state),
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                </>
                             )}
                             <span
                                 className={cn(

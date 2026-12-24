@@ -6,6 +6,7 @@ import { DATE_SHAPES, DATE_STYLES, TIME_SHAPES, TIME_STYLES } from './date-shape
 import {
     formatDate,
     formatDateRange,
+    formatList,
     formatMoney,
     formatNumber,
     formatRelativeTime,
@@ -169,6 +170,16 @@ describe('Georgian is what CLDR writes', () => {
         }
     });
 
+    it('for a list of any length, one name and none included', () => {
+        const cldr = new Intl.ListFormat('ka', { type: 'conjunction' });
+        const names = ['ნინო', 'გიორგი', 'ანა', 'Alexander'];
+
+        for (let count = 0; count <= names.length; count += 1) {
+            const some = names.slice(0, count);
+            expect(formatList(some, 'ka')).toBe(cldr.format(some));
+        }
+    });
+
     it("for the zone's own name in Georgia, and for the offset elsewhere", () => {
         const at = new Date('2026-07-01T00:00:00Z');
         const cldr = (timeZone: string, timeZoneName: 'longGeneric' | 'shortOffset'): string | undefined =>
@@ -187,7 +198,7 @@ describe('Georgian is what CLDR writes', () => {
 
 it('never asks the runtime for Georgian, which Chrome answers in English', () => {
     const asked: unknown[] = [];
-    for (const name of ['DateTimeFormat', 'NumberFormat', 'RelativeTimeFormat'] as const) {
+    for (const name of ['DateTimeFormat', 'ListFormat', 'NumberFormat', 'RelativeTimeFormat'] as const) {
         const Original = Intl[name] as unknown as new (...input: unknown[]) => object;
         vi.spyOn(Intl, name).mockImplementation(function (...input: unknown[]) {
             asked.push(input[0]);
@@ -210,6 +221,7 @@ it('never asks the runtime for Georgian, which Chrome answers in English', () =>
             formatDate(0, locale, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: 'UTC' }),
         ).toBe('00:00 UTC');
         expect(formatZoneName('Europe/Berlin', locale, '2026-12-22')).toBe('GMT+1');
+        expect(formatList(['ნინო', 'გიორგი', 'ანა'], locale)).toBe('ნინო, გიორგი და ანა');
         expect(formatZoneName('Asia/Tbilisi', locale)).toBe('საქართველოს სტანდარტული დრო');
     }
 
@@ -238,6 +250,8 @@ it('leaves every other language to the runtime', () => {
             new Date('2027-01-02'),
         ),
     );
+    expect(formatList(['Nino', 'Giorgi', 'Ana'], 'en')).toBe('Nino, Giorgi, and Ana');
+    expect(formatList(new Set(['Нино', 'Георгий', 'Анна']), 'ru')).toBe('Нино, Георгий и Анна');
     expect(formatZoneName('Asia/Tbilisi', 'en')).toBe('Georgia Standard Time');
 });
 

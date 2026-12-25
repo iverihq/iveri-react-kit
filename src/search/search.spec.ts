@@ -38,6 +38,11 @@ describe('finding a name in any letters', () => {
         expect(find('ь')).toEqual([]);
     });
 
+    it('hears one sound where Russian writes two letters, as in every surname on -ძე', () => {
+        expect(matchName(['ლევან ნისლაძე'], 'нисладзе')).toBe('start');
+        expect(sounds('Нисладзе')).toBe(sounds('Nisladze'));
+    });
+
     it('hears a doubled letter once', () => {
         expect(sounds('Lobbio')).toBe(sounds('ლობიო'));
     });

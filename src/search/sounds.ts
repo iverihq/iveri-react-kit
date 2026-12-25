@@ -14,6 +14,7 @@ const LETTERS: Readonly<Record<string, string>> = {
 
 const PAIRS: Readonly<Record<string, string>> = {
     ...{ kh: 'h', gh: 'g', ch: 'c', sh: 's', zh: 'z', dz: 'z', ts: 'c', tz: 'c', ph: 'p', th: 't', dj: 'j', дж: 'j' },
+    ...{ дз: 'z' },
 };
 
 /** What a text sounds like, whichever of the three alphabets it is written in. Only for comparing, never for showing. */
@@ -21,7 +22,7 @@ export function sounds(text: string): string {
     return text
         .trim()
         .toLocaleLowerCase()
-        .replace(/kh|gh|ch|sh|zh|dz|ts|tz|ph|th|dj|дж/gu, (pair) => PAIRS[pair] ?? pair)
+        .replace(/kh|gh|ch|sh|zh|dz|ts|tz|ph|th|dj|дж|дз/gu, (pair) => PAIRS[pair] ?? pair)
         .replace(/./gu, (letter) => LETTERS[letter] ?? letter)
         .replace(/(\p{L})\1+/gu, '$1');
 }

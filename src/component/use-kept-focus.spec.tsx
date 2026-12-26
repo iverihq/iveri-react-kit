@@ -61,7 +61,40 @@ function Pages(): React.JSX.Element {
     );
 }
 
+type Stage = 'list' | 'loading' | 'nothing yet' | 'loaded';
+
+/** A page that is drawn once while it loads and again, as other elements, when its answer has come. */
+function LoadedPage({ stage }: { stage: Stage }): React.JSX.Element {
+    useKeptFocus();
+
+    return (
+        <main key={stage}>
+            <a href="/campaigns">Campaigns</a>
+            {stage === 'list' && <button type="button">New</button>}
+            {stage === 'loading' && <h1>Loading</h1>}
+            {stage === 'loaded' && <h1>A new campaign</h1>}
+        </main>
+    );
+}
+
 describe('useKeptFocus', () => {
+    it.each<{ name: string; between: Stage[] }>([
+        { name: 'at once', between: [] },
+        { name: 'after a moment without one', between: ['nothing yet'] },
+    ])('goes to the heading that replaces the heading of a loading page, $name', async ({ between }) => {
+        window.history.pushState(null, '', '/campaigns');
+        const { rerender } = render(<LoadedPage stage="list" />);
+        named('button', 'New').focus();
+
+        window.history.pushState(null, '', '/campaigns/new');
+        for (const stage of ['loading', ...between, 'loaded'] as const) {
+            rerender(<LoadedPage stage={stage} />);
+            await settled();
+        }
+
+        expect(document.activeElement).toBe(named('heading', 'A new campaign'));
+    });
+
     it('begins another page at its heading', async () => {
         window.history.pushState(null, '', '/clients');
         render(<Pages />);

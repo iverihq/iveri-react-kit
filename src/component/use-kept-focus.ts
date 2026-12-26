@@ -65,6 +65,8 @@ const showHeading = (): void => {
  * a step or removing a row a person without a mouse stands nowhere, and Space does nothing. This gives it back once the
  * control can be used again, to what took its place when the control is gone, and to the heading when the pressed control
  * opened another page. Used once, at the root of the site.
+ *
+ * It cannot tell a `blur()` that a page calls on purpose from a focus the browser dropped, so that is given back too.
  */
 export function useKeptFocus(): void {
     useEffect(() => {
@@ -94,7 +96,10 @@ export function useKeptFocus(): void {
                 last !== behind && !last.places.some(({ parent }) => parent.isConnected && parent.matches('dialog'));
             const spot = isDialogGone ? behind : last;
             if (spot === null) return;
-            if (!spot.element.isConnected) nearest(spot.places)?.focus();
+            // A page may be drawn again when its answer has come: its new heading takes the place of the first one, however
+            // long that takes. What stands nearest would be the link above it.
+            if (!spot.element.isConnected && spot === behind && spot.element.matches('h1')) showHeading();
+            else if (!spot.element.isConnected) nearest(spot.places)?.focus();
             else if (isFree(spot.element)) spot.element.focus();
         };
 

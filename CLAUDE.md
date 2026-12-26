@@ -609,5 +609,6 @@ starts at the top and a screen reader falls silent. jsdom does so only for a rem
   `disabled` is only for `disabled`. An app's spec asks a loading button for `aria-disabled`.
 - **`useFirstProblem`** goes to the first refused field, **`useKeptFocus`** (once, at the root of a site) to what took the place
   of a control the page itself disabled or removed. `useKeptFocus` never picks a text field: a phone would open its keyboard.
+  A page's heading that is replaced after loading gives the focus to the new heading, not to the link above it.
 - **A row's details button is described by the row's `isPrimary` cell**, since all of them have one name. A row whose primary
   cell holds a link or a button is no Tab stop itself.

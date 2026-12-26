@@ -190,6 +190,18 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it('keeps the menu button whole beside a long page name', async () => {
+        const page = await open('?shell=admin', { size: { width: 320, height: 700 } });
+        const width = await page.getByRole('button', { name: 'მენიუ' }).evaluate((button) => {
+            const name = button.nextElementSibling?.querySelector('span:last-child');
+            if (name) name.textContent = 'მაგიდები და კოდები და შეტყობინებები';
+
+            return button.getBoundingClientRect().width;
+        });
+        expect(width).toBe(40);
+        await page.close();
+    });
+
     it('keeps focus in the drawer and gives it back to the menu button', async () => {
         const page = await open('?shell=admin', { size: PHONE });
         await tabTo(page, 'მენიუ');
@@ -241,6 +253,32 @@ describe('the kit by keyboard alone', () => {
         await page.keyboard.press('Escape');
         expect(await page.locator('dialog[open]').count()).toBe(0);
         expect(await focusedName(page)).toBe(button);
+        await page.close();
+    });
+
+    it('keeps the place of a button that waits for its answer', async () => {
+        const page = await open('?dialog');
+        await tabTo(page, 'კლიენტის წაშლა');
+        await page.keyboard.press('Enter');
+        const confirm = page.locator('dialog[open]').getByRole('button', { name: 'კლიენტის წაშლა' });
+        await confirm.focus();
+        await page.keyboard.press('Enter');
+
+        expect(await confirm.getAttribute('aria-busy')).toBe('true');
+        expect(await focusedName(page)).toBe('კლიენტის წაშლა');
+
+        await page.getByRole('alert').waitFor();
+        expect(await focusedName(page)).toBe('კლიენტის წაშლა');
+        await page.close();
+    });
+
+    it('goes to the other button at either end of a list', async () => {
+        const page = await open('?parts');
+        await tabTo(page, 'შემდეგი');
+        await page.keyboard.press('Enter');
+        await expect.poll(() => focusedName(page)).toBe('წინა');
+        await page.keyboard.press('Enter');
+        await expect.poll(() => focusedName(page)).toBe('შემდეგი');
         await page.close();
     });
 

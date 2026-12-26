@@ -172,6 +172,7 @@ export function CheckboxField({
     disabled,
 }: Readonly<CheckboxProps>): React.JSX.Element {
     const controlId = useId();
+    const hintId = useId();
 
     return (
         <div className="flex items-start gap-3">
@@ -180,6 +181,7 @@ export function CheckboxField({
                 type="checkbox"
                 checked={checked}
                 disabled={disabled}
+                aria-describedby={hint === undefined ? undefined : hintId}
                 onChange={(event) => {
                     onChange(event.target.checked);
                 }}
@@ -193,7 +195,11 @@ export function CheckboxField({
                 <label htmlFor={controlId} className="cursor-pointer text-label font-medium text-ink">
                     {label}
                 </label>
-                {hint !== undefined && <p className="text-small text-muted">{hint}</p>}
+                {hint !== undefined && (
+                    <p id={hintId} className="text-small text-muted">
+                        {hint}
+                    </p>
+                )}
             </div>
         </div>
     );

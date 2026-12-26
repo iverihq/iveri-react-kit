@@ -599,3 +599,15 @@ history. So `usePageTitle` takes `headingKey` and passes `t` no values, and ther
   one on the first paint and the inner one later.
 - React 19's own `<title>` was not used: React leaves it undefined which one counts when there are several, and `index.html`
   always holds one.
+
+## A control that works or goes away keeps the keyboard's place (2026-12-27)
+
+A browser takes the focus off a control that becomes `disabled` or leaves the page, and never gives it back: the next Tab
+starts at the top and a screen reader falls silent. jsdom does so only for a removed one, so `a11y/keyboard.spec.ts` holds this.
+
+- **`Button` with `isLoading` is `aria-disabled` and `aria-busy`, never `disabled`**, and swallows a press and a form's Enter.
+  `disabled` is only for `disabled`. An app's spec asks a loading button for `aria-disabled`.
+- **`useFirstProblem`** goes to the first refused field, **`useKeptFocus`** (once, at the root of a site) to what took the place
+  of a control the page itself disabled or removed. `useKeptFocus` never picks a text field: a phone would open its keyboard.
+- **A row's details button is described by the row's `isPrimary` cell**, since all of them have one name. A row whose primary
+  cell holds a link or a button is no Tab stop itself.

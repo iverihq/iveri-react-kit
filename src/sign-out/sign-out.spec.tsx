@@ -221,8 +221,8 @@ describe('after a failure', () => {
         press('shell.sign-out.failed.retry');
         await pass(0);
 
-        const retry = screen.getByRole<HTMLButtonElement>('button', { name: 'shell.sign-out.failed.retry' });
-        expect(retry.disabled).toBe(true);
+        const retry = screen.getByRole('button', { name: 'shell.sign-out.failed.retry' });
+        expect(retry.getAttribute('aria-disabled')).toBe('true');
         expect(retry.getAttribute('aria-busy')).toBe('true');
         fireEvent.click(retry);
         fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));

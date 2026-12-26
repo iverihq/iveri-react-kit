@@ -314,7 +314,7 @@ export function AdminShell({
                         aria-controls={drawer.listId}
                         onClick={drawer.onTriggerClick}
                         className={cn(
-                            '-ml-1.5 flex h-10 w-10 items-center justify-center rounded-control text-muted lg:hidden',
+                            '-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted lg:hidden',
                             'transition-colors duration-fast hover:bg-raised hover:text-ink',
                             FOCUS_RING,
                         )}

@@ -103,7 +103,7 @@ export function SignInLayout({
             <div className="flex items-center justify-center px-4 py-10 sm:px-8">
                 <div className="w-full max-w-md">
                     <div className="mb-8 text-ink lg:hidden">{brand ?? <Brand productName={productName} />}</div>
-                    <h1 className="font-display text-h1 font-bold text-ink">{heading}</h1>
+                    <h1 className="font-display text-h1 font-bold text-ink [overflow-wrap:break-word]">{heading}</h1>
                     <div className="mt-6 rounded-panel border border-line bg-surface p-6 shadow-md sm:p-8">
                         {children}
                     </div>

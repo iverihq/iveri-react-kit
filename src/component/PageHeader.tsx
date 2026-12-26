@@ -36,7 +36,7 @@ export function PageHeader({
                     {eyebrow !== undefined && (
                         <p className="text-caption font-semibold uppercase tracking-wider text-faint">{eyebrow}</p>
                     )}
-                    <h1 className="font-display text-h1 font-bold text-ink">{title}</h1>
+                    <h1 className="font-display text-h1 font-bold text-ink [overflow-wrap:break-word]">{title}</h1>
                     {description !== undefined && <p className="max-w-2xl text-body text-muted">{description}</p>}
                 </div>
                 {actions !== undefined && (

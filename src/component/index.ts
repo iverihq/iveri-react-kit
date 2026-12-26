@@ -25,3 +25,4 @@ export * from './StatusSteps.js';
 export * from './Table.js';
 export * from './Tabs.js';
 export * from './use-first-problem.js';
+export { useKeptFocus } from './use-kept-focus.js';

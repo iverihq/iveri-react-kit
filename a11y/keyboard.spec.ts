@@ -244,6 +244,32 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it('keeps the place of a button that waits for its answer', async () => {
+        const page = await open('?dialog');
+        await tabTo(page, 'კლიენტის წაშლა');
+        await page.keyboard.press('Enter');
+        const confirm = page.locator('dialog[open]').getByRole('button', { name: 'კლიენტის წაშლა' });
+        await confirm.focus();
+        await page.keyboard.press('Enter');
+
+        expect(await confirm.getAttribute('aria-busy')).toBe('true');
+        expect(await focusedName(page)).toBe('კლიენტის წაშლა');
+
+        await page.getByRole('alert').waitFor();
+        expect(await focusedName(page)).toBe('კლიენტის წაშლა');
+        await page.close();
+    });
+
+    it('goes to the other button at either end of a list', async () => {
+        const page = await open('?parts');
+        await tabTo(page, 'შემდეგი');
+        await page.keyboard.press('Enter');
+        await expect.poll(() => focusedName(page)).toBe('წინა');
+        await page.keyboard.press('Enter');
+        await expect.poll(() => focusedName(page)).toBe('შემდეგი');
+        await page.close();
+    });
+
     it('presses a table row that has something to open', async () => {
         const page = await open('?layout&lang=ka');
         for (let presses = 0; presses < 80; presses += 1) {

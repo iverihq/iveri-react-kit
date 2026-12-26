@@ -207,6 +207,7 @@ function Parts(): React.JSX.Element {
     const [query, setQuery] = useState('ნინო');
     const [status, setStatus] = useState('all');
     const [isReminded, setIsReminded] = useState(true);
+    const [page, setPage] = useState(1);
 
     return (
         <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
@@ -275,10 +276,14 @@ function Parts(): React.JSX.Element {
                     summary={t('range')}
                     previousLabel={t('previous')}
                     nextLabel={t('next')}
-                    hasPrevious
-                    hasNext={false}
-                    onPrevious={() => undefined}
-                    onNext={() => undefined}
+                    hasPrevious={page > 1}
+                    hasNext={page < 2}
+                    onPrevious={() => {
+                        setPage(1);
+                    }}
+                    onNext={() => {
+                        setPage(2);
+                    }}
                 />
             </Panel>
 

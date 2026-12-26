@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 
 import { cn } from '../common/index.js';
 
@@ -13,7 +13,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     primary: cn(
         'bg-accent text-accent-ink shadow-sm shadow-inset',
         'hover:bg-accent-hover hover:shadow-md',
-        'disabled:bg-accent/40 disabled:shadow-none',
+        'disabled:bg-accent/40 disabled:shadow-none aria-busy:bg-accent/40 aria-busy:shadow-none',
     ),
     secondary: cn(
         'border border-line bg-surface text-ink shadow-sm',
@@ -27,7 +27,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     'danger-solid': cn(
         'bg-critical text-white shadow-sm shadow-inset',
         'hover:brightness-95 hover:shadow-md',
-        'disabled:bg-critical/40 disabled:shadow-none',
+        'disabled:bg-critical/40 disabled:shadow-none aria-busy:bg-critical/40 aria-busy:shadow-none',
     ),
     // A link that is a button. Underlined on hover rather than always, so a row of them does
     // not read as a paragraph of links.
@@ -78,6 +78,7 @@ const LINK_SIZE_CLASS: Record<ButtonSize, string> = {
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
     variant?: ButtonVariant;
     size?: ButtonSize;
+    /** While the answer is awaited: a press does nothing, and the button keeps the keyboard's place. */
     isLoading?: boolean;
     leadingIcon?: ReactNode;
     trailingIcon?: ReactNode;
@@ -88,6 +89,12 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
     /** To move focus to the button, as a form does after closing what it opened. */
     ref?: Ref<HTMLButtonElement>;
 }
+
+/** A busy submit button would still send its form, by a press or by Enter in a field. */
+const refusePress = (event: MouseEvent): void => {
+    event.preventDefault();
+    event.stopPropagation();
+};
 
 export function Button({
     variant = 'secondary',
@@ -100,24 +107,31 @@ export function Button({
     disabled,
     type = 'button',
     className,
+    onClick,
     ...rest
 }: Readonly<ButtonProps>): React.JSX.Element {
     const isLink = variant === 'link';
+    // Not `disabled`: a browser takes the focus off a disabled button, and after the answer Tab starts at the top.
+    const isBusy = isLoading && disabled !== true;
 
     return (
         <button
             type={type}
-            disabled={disabled === true || isLoading}
+            disabled={disabled}
+            aria-disabled={isBusy || undefined}
             aria-busy={isLoading || undefined}
+            onClick={isBusy ? refusePress : onClick}
             className={cn(
                 'inline-flex items-center justify-center font-medium',
                 // Colour, shadow and transform together, so the press reads as one movement
                 // rather than a colour change that happens to coincide with a nudge.
                 'transition-[color,background-color,border-color,box-shadow,transform] duration-fast ease-standard',
                 'disabled:cursor-not-allowed disabled:opacity-60',
+                isBusy && 'cursor-progress opacity-60',
                 // 1px down on press. The cheapest convincing affordance there is, and it costs
                 // nothing on a control that is not pressed.
-                !isLink && 'rounded-control active:translate-y-px disabled:active:translate-y-0',
+                !isLink &&
+                    'rounded-control active:translate-y-px disabled:active:translate-y-0 aria-busy:active:translate-y-0',
                 // `focus-visible`, not `focus`: a ring on every mouse click reads as a bug and
                 // gets styled away, which is how buttons end up with no focus state at all
                 // — which is where this one was.

@@ -136,7 +136,7 @@ describe('Table', () => {
         expect(onOpen).toHaveBeenCalledTimes(2);
     });
 
-    it('leaves a row to the link in its primary cell, and a row that opens nothing alone', () => {
+    it('leaves a row to the link or the button in its primary cell, and a row that opens nothing alone', () => {
         layOut(1000);
         render(
             <Table caption="Teams">
@@ -155,11 +155,16 @@ describe('Table', () => {
                     <TableRow>
                         <TableCell isPrimary>Design</TableCell>
                     </TableRow>
+                    <TableRow onClick={vi.fn()}>
+                        <TableCell isPrimary>
+                            <button type="button">Support</button>
+                        </TableCell>
+                    </TableRow>
                 </TableBody>
             </Table>,
         );
 
-        expect(screen.getAllByRole('row').map((row) => row.getAttribute('tabindex'))).toEqual([null, '0', null]);
+        expect(screen.getAllByRole('row').map((row) => row.getAttribute('tabindex'))).toEqual([null, '0', null, null]);
     });
 
     it('goes straight from table to cards when no column is low priority', () => {

@@ -190,6 +190,18 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it('keeps the menu button whole beside a long page name', async () => {
+        const page = await open('?shell=admin', { size: { width: 320, height: 700 } });
+        const width = await page.getByRole('button', { name: 'მენიუ' }).evaluate((button) => {
+            const name = button.nextElementSibling?.querySelector('span:last-child');
+            if (name) name.textContent = 'მაგიდები და კოდები და შეტყობინებები';
+
+            return button.getBoundingClientRect().width;
+        });
+        expect(width).toBe(40);
+        await page.close();
+    });
+
     it('keeps focus in the drawer and gives it back to the menu button', async () => {
         const page = await open('?shell=admin', { size: PHONE });
         await tabTo(page, 'მენიუ');

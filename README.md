@@ -591,6 +591,20 @@ const dishes = findByName(menu, typed, (dish) => Object.values(dish.name));
   two too many. **It is for names in a list, not for long texts**, where it would find too much.
 - It loads no package, so a phone app can take it.
 
+## The keyboard's place
+
+```tsx
+useKeptFocus(); // once, at the root of the site
+
+const { formRef, showFirst } = useFirstProblem();
+// in the submit handler, together with the state change that shows what is wrong:
+setProblems(found);
+showFirst();
+```
+
+`useKeptFocus` gives the focus back when the page disabled or removed the control that had it. `useFirstProblem` takes the person
+to the first field that was refused; put `formRef` on the form. A `Button` with `isLoading` keeps its focus by itself.
+
 ## Session refresh
 
 `createSessionRefresh` builds the one function an app refreshes its session through, and

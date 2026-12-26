@@ -254,7 +254,7 @@ Three rules the components encode, each with a spec:
 
 - **Render a `Dialog` only while it is open**, and outside any other `<form>`. The title and the footer stay in sight while
   the content scrolls. With `onSubmit` the whole dialog is one form (`noValidate`: your own messages, in the reader's
-  language). `size` is `sm`, `md` or `lg`.
+  language). `size` is `sm`, `md`, `lg`, or `xl` for a picture or a table to read.
 - Escape, the close button and a press outside call `onClose`. A press outside does nothing once something was typed, and
   nothing closes it while `isBusy`.
 - **`ConfirmDialog`** is one question: `title`, `children` (what will happen), `confirmLabel`, `cancelLabel`, `isDanger`,

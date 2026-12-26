@@ -202,10 +202,14 @@ describe('TwoFactorSettings', () => {
     });
 
     it('reads the status again on coming back to the page, and offers email codes once the address is confirmed', async () => {
+        const listen = vi.spyOn(window, 'addEventListener');
         const settings = api({}, [UNCONFIRMED, OFF]);
         renderWithLocale(<TwoFactorSettings api={settings} productName="HR" />);
 
         await screen.findByText('shell.two-factor.settings.email.unavailable');
+        // The text is on the page a moment before the effect that listens has run.
+        await waitFor(() => expect(listen).toHaveBeenCalledWith('focus', expect.any(Function)));
+        listen.mockRestore();
         fireEvent.focus(window);
 
         await waitFor(() =>

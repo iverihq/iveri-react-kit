@@ -301,4 +301,11 @@ describe('the kit by keyboard alone', () => {
         await page.getByText('This page works.').waitFor();
         await page.close();
     });
+
+    it.each(['ka', 'ru', 'en'])('gives the link under the sign-in form room for a finger, in %s', async (language) => {
+        const page = await open(`?two-factor&lang=${language}`, { size: PHONE });
+        const box = await page.locator('main a[href="#"]').boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(24);
+        await page.close();
+    });
 });

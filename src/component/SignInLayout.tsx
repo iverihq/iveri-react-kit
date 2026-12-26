@@ -56,7 +56,7 @@ function ForgotPasswordLink({
             <a
                 href={href}
                 onClick={follow}
-                className={`rounded-xs font-medium text-accent hover:underline ${FOCUS_RING}`}
+                className={`inline-flex min-h-6 items-center rounded-xs font-medium text-accent hover:underline ${FOCUS_RING}`}
             >
                 {t('shell.password-reset.link')}
             </a>

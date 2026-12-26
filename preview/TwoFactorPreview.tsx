@@ -104,6 +104,7 @@ function SignInPreview({ isEmailConfirmed }: Readonly<{ isEmailConfirmed: boolea
             productName="Iveri HR"
             strapline="Everything your people need, in one place."
             heading={steps.headingKey === null ? 'Sign in' : t(steps.headingKey)}
+            forgotPasswordHref="#"
         >
             {signedIn !== null && <p role="status">Signed in as {signedIn}.</p>}
             {steps.pending === null ? (

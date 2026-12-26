@@ -252,6 +252,7 @@ export function TableRow({
     const detailsId = useId();
     const isInteractive = onClick !== undefined;
     const element = useRef<HTMLTableRowElement>(null);
+    const toggle = useRef<HTMLButtonElement>(null);
 
     // Read from the page, like the table's own labels: a cell may draw its link in a component of its own.
     useLayoutEffect(() => {
@@ -260,6 +261,12 @@ export function TableRow({
         const hasLink = element.current.querySelector('[data-primary] a[href]') !== null;
         if (isInteractive && !hasLink) element.current.tabIndex = 0;
         else element.current.removeAttribute('tabindex');
+
+        // Every row's toggle has the same name, so it is described by the row it belongs to.
+        const primary = element.current.querySelector('[data-primary]');
+        if (toggle.current === null || primary === null) return;
+        if (primary.id === '') primary.id = `${detailsId}-of`;
+        toggle.current.setAttribute('aria-describedby', primary.id);
     });
     const hasToggle = table !== null && table.lowColumns.length > 0 && section !== null;
     const isCompact = table?.layout === 'compact';
@@ -309,6 +316,7 @@ export function TableRow({
             {hasToggle && section === 'body' && (
                 <td role="cell" {...{ [TOGGLE_ATTRIBUTE]: '' }} className="w-0 px-2 py-2 text-right align-middle">
                     <button
+                        ref={toggle}
                         type="button"
                         aria-expanded={showsDetails}
                         aria-controls={showsDetails ? detailsId : undefined}

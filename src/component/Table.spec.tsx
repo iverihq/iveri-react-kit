@@ -90,6 +90,8 @@ describe('Table', () => {
 
         const toggle = screen.getByRole('button', { name: 'Show details' });
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        // All the rows' buttons are named alike, so each says whose details it shows.
+        expect(document.getElementById(toggle.getAttribute('aria-describedby') ?? '')?.dataset.label).toBe('Name');
 
         fireEvent.click(toggle);
 

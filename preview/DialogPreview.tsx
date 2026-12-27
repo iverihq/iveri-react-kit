@@ -35,6 +35,10 @@ const WORDS = {
         removeBody: 'წაიშლება კლიენტის მონაცემები და შენიშვნები. ამ მოქმედებას ვეღარ გააუქმებთ.',
         refused: 'კლიენტს დაგეგმილი ვიზიტი აქვს. ჯერ ვიზიტი გააუქმეთ.',
         keep: 'დატოვება',
+        archive: 'კლიენტის არქივში გადატანა',
+        archiveTitle: 'გადავიტანოთ ნინო ბერიძე არქივში?',
+        archiveBody: 'კლიენტი სიაში აღარ გამოჩნდება. არქივიდან ნებისმიერ დროს დააბრუნებთ.',
+        archived: 'არქივშია:',
         loading: 'იტვირთება კლიენტები',
     },
     ru: {
@@ -53,6 +57,10 @@ const WORDS = {
         removeBody: 'Будут удалены данные клиента и заметки. Отменить это действие нельзя.',
         refused: 'У клиента есть запланированный визит. Сначала отмените его.',
         keep: 'Оставить',
+        archive: 'Перенести клиента в архив',
+        archiveTitle: 'Перенести Нино Беридзе в архив?',
+        archiveBody: 'Клиент исчезнет из списка. Вернуть его из архива можно в любое время.',
+        archived: 'В архиве:',
         loading: 'Загружаются клиенты',
     },
 };
@@ -61,9 +69,10 @@ type Language = keyof typeof WORDS;
 
 function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Element {
     const words = WORDS[language];
-    const [open, setOpen] = useState<'none' | 'form' | 'remove'>('none');
+    const [open, setOpen] = useState<'none' | 'form' | 'remove' | 'archive'>('none');
     const [removal, setRemoval] = useState<'asked' | 'pending' | 'refused'>('asked');
     const [presses, setPresses] = useState(0);
+    const [archived, setArchived] = useState(0);
     const close = (): void => {
         setOpen('none');
         setRemoval('asked');
@@ -89,7 +98,17 @@ function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Elem
                 >
                     {words.remove}
                 </Button>
+                <Button
+                    onClick={() => {
+                        setOpen('archive');
+                    }}
+                >
+                    {words.archive}
+                </Button>
             </div>
+            <p role="status" className="text-small text-muted">
+                {words.archived} {archived}
+            </p>
 
             <Panel title={words.loading} isFlush>
                 <SkeletonRows label={words.loading} />
@@ -168,11 +187,25 @@ function Clients({ language }: Readonly<{ language: Language }>): React.JSX.Elem
                     <p>{words.removeBody}</p>
                 </ConfirmDialog>
             )}
+            {open === 'archive' && (
+                <ConfirmDialog
+                    title={words.archiveTitle}
+                    confirmLabel={words.archive}
+                    cancelLabel={words.keep}
+                    onConfirm={() => {
+                        setArchived(archived + 1);
+                        close();
+                    }}
+                    onClose={close}
+                >
+                    <p>{words.archiveBody}</p>
+                </ConfirmDialog>
+            )}
         </main>
     );
 }
 
-/** `?dialog`: a long form, a question that is refused, and rows that are loading. `&lang=ru` for Russian. */
+/** `?dialog`: a long form, a question that is refused, one that is not, and rows that are loading. `&lang=ru` for Russian. */
 export function DialogPreview(): React.JSX.Element {
     const language = previewLocale() === 'ru' ? 'ru' : 'ka';
 

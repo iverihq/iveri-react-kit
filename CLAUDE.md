@@ -611,6 +611,8 @@ starts at the top and a screen reader falls silent. jsdom does so only for a rem
   browser check sees that), **`useKeptFocus`** (once, at the root of a site) to what took the place
   of a control the page itself disabled or removed. `useKeptFocus` never picks a text field: a phone would open its keyboard.
   A page's heading that is replaced after loading gives the focus to the new heading, not to the link above it.
+- **An Enter still held when a window opens or closes** counts as one press (`open-modal.ts`): its repeats would answer the question
+  that has just opened. A window of the kit opens and closes only through `openModal` and `closeModal`.
 - **`PageTop`** (`/shell`, once inside the router) opens another page at its top; the router alone does not. Not built into the two
   shells on purpose: a site that keeps a list beside its detail page must be able to leave it out.
 - **A row's details button is described by the row's `isPrimary` cell**, since all of them have one name. A row whose primary

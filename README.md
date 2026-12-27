@@ -7,7 +7,8 @@ The Iveri design foundation and the shared React primitives every panel is built
 ```text
 @iveri/react-kit            the components and the i18n runtime, as native ES modules
 @iveri/react-kit/map        RouteMap, a map of a route's stops. `maplibre-gl` is an optional peer
-@iveri/react-kit/shell      AdminShell, ProductShell, PageErrorBoundary and PageTop. `react-router` is an optional peer
+@iveri/react-kit/shell      AdminShell, ProductShell, PageErrorBoundary, PageTop, SkipLink with MainContent, and
+                            ButtonLink. `react-router` is an optional peer
 @iveri/react-kit/licence    LicenceBadge and LicencePanel, a company's product licence in a
                             product backoffice. `@iveri/contracts` is an optional peer
 @iveri/react-kit/realtime   openRealtimeSocket and openRealtimeSubscription, a socket to the
@@ -188,7 +189,7 @@ checkbox so the base layer is proved rather than assumed.
 ## Components
 
 ```text
-Avatar  Badge  Button  CheckboxField  ConfirmDialog  Dialog  EmptyState  Field  PageHeader  Panel
+Avatar  Badge  Button  CheckboxField  ConfirmDialog  Dialog  EmptyState  Field  InlineConfirm  PageHeader  Panel
 SegmentedControl  SelectField  Skeleton  SkeletonRows  SkeletonText  Spinner  StatCard  Table
 TextAreaField  TextField
 SignInLayout  PasswordResetRequestForm  PasswordResetConfirmForm  DeleteAccountForm
@@ -281,6 +282,53 @@ A `TableRow` with `onClick` is pressed with Enter or Space too. Where the row op
 cell: the link is then the one stop, and a screen reader says where it leads.
 
 `EmptyState` takes `headingLevel` where it is the whole page and so carries its heading. It looks the same.
+
+### The keyboard's place, and what a site takes (0.51.0)
+
+Raising the version changes nothing a site has to look at. It repairs three things by itself: an Enter that is still held
+down no longer answers a question that has just come up in the page, or picks the first result of the search box;
+`useKeptFocus` passes over a link that is hidden from a screen reader; and on a phone narrower than 375 no word of
+`ProductShell`'s tabs is broken. The rest is taken by hand:
+
+```tsx
+import { useKeptFocus, useOpenedForm } from '@iveri/react-kit';
+import { PageTop } from '@iveri/react-kit/shell';
+
+function App() {
+    useKeptFocus(); // once; most sites have it
+    useOpenedForm(); // once; into a form that a key has opened in the page
+
+    return (
+        <BrowserRouter>
+            <PageTop movesFocus />
+            <Routes>…</Routes>
+        </BrowserRouter>
+    );
+}
+```
+
+- **`PageTop`**, once inside the router, opens another page at its top. Without it a row opened from far down a list begins in
+  the middle of its page. With **`movesFocus`** the keyboard goes to the new page's `<h1>` too, or to `<main>` until there is
+  one, also when the link that opened it stays, as in a menu. Back, a filter and `#part` keep the reader's place; so does a page
+  that puts the focus somewhere itself. It needs an `<h1>` inside `<main>`, and `useKeptFocus` beside it, which follows a
+  heading that is drawn again after loading.
+- **`<PageTop hasLanguageInPath />`** where every address begins with its language (`/ka/prices`): another language is then the
+  same page.
+- **Leave `PageTop` out where a list stays beside its detail page** (an inbox): opening a row there is not another page.
+- **`useOpenedForm`** does nothing for a mouse or a finger, for a dialog, or for a form that focuses one of its own fields.
+
+| In the place of                                           | Take                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `<Link><Button>…</Button></Link>`, or an own copy         | `<ButtonLink to="/new" variant="primary">` from `/shell`               |
+| a "Sure? Yes / No" drawn in the page                      | `<InlineConfirm confirmLabel cancelLabel onConfirm onClose>`           |
+| an own skip link, on a site without one of the two shells | `<SkipLink />` first on the page, and `<MainContent>` for its `<main>` |
+| an own `scrollTo` or `main.focus()` on a change of page   | `<PageTop movesFocus />`                                               |
+
+`ButtonLink` has `Button`'s `variant`, `size`, `isBlock` and icons, and everything of a `Link`. `InlineConfirm` starts on the
+way out and Escape takes it too; `isDanger`, `isPending`, `error` and `size` are `ConfirmDialog`'s and `Button`'s, and
+`hasFrame={false}` drops its box inside a row. `SkipLink` reads `web-shell`'s `shell.skip-to-content` and draws nothing without
+it. **Take the site's own copy out in the same change**, or two things move the focus. `?pages` in the gallery is a small site
+with all of them.
 
 ### The name of the browser's tab (2026-12-24)
 

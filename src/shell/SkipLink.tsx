@@ -7,8 +7,9 @@ const MAIN_ID = 'iveri-main';
 const LABEL_KEY = 'shell.skip-to-content';
 
 /**
- * The first stop of the Tab key in both shells, drawn only while it holds focus: it jumps past the menu, which is a dozen
- * stops on every page of a panel. An app whose catalogue has no text for it yet draws none, rather than its key.
+ * The first stop of the Tab key, drawn only while it holds focus: it jumps past the menu, which is a dozen stops on every
+ * page. Both shells have it; a site with a header of its own draws it first and its page in {@link MainContent}. An app
+ * whose catalogue has no text for it yet draws none, rather than its key.
  *
  * It moves focus itself instead of following `#iveri-main`, which would put that in the address and tell the router.
  */
@@ -40,7 +41,7 @@ export function SkipLink(): React.JSX.Element | null {
 export function MainContent({
     className,
     children,
-}: Readonly<{ className: string; children: ReactNode }>): React.JSX.Element {
+}: Readonly<{ className?: string; children: ReactNode }>): React.JSX.Element {
     return (
         <main id={MAIN_ID} tabIndex={-1} className={cn('outline-hidden', className)}>
             {children}

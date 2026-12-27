@@ -282,6 +282,16 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it('opens the folded part around a refused field and goes into the field', async () => {
+        const page = await open('?parts', { size: PHONE });
+        await tabTo(page, 'შენახვა');
+        await page.keyboard.press('Enter');
+
+        await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-invalid'))).toBe('true');
+        expect(await page.locator('details').first().getAttribute('open')).not.toBeNull();
+        await page.close();
+    });
+
     it('presses a table row that has something to open', async () => {
         const page = await open('?layout&lang=ka');
         for (let presses = 0; presses < 80; presses += 1) {

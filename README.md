@@ -603,7 +603,7 @@ showFirst();
 ```
 
 `useKeptFocus` gives the focus back when the page disabled or removed the control that had it. `useFirstProblem` takes the person
-to the first field that was refused; put `formRef` on the form. A `Button` with `isLoading` keeps its focus by itself.
+to the first field that was refused, and opens a closed `<details>` around it; put `formRef` on the form. A `Button` with `isLoading` keeps its focus by itself.
 
 ## Session refresh
 

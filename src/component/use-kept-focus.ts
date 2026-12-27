@@ -47,7 +47,10 @@ const nearest = (places: readonly Place[]): HTMLElement | null => {
     return null;
 };
 
-/** Another page begins at its heading, so that a screen reader says where the person has come to. */
+/**
+ * Another page begins at its heading, so that a screen reader says where the person has come to. It does not scroll: the
+ * same happens after the browser's Back, and when a page draws itself again, where the reader's place must stay.
+ */
 const showHeading = (): void => {
     const heading = document.querySelector<HTMLElement>('main h1');
     if (heading === null) return;
@@ -65,6 +68,9 @@ const showHeading = (): void => {
  * a step or removing a row a person without a mouse stands nowhere, and Space does nothing. This gives it back once the
  * control can be used again, to what took its place when the control is gone, and to the heading when the pressed control
  * opened another page. Used once, at the root of the site.
+ *
+ * It does not know what a press has changed. A page whose last control goes away takes the reader to the new words
+ * itself.
  *
  * It cannot tell a `blur()` that a page calls on purpose from a focus the browser dropped, so that is given back too.
  */

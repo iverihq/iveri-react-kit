@@ -14,8 +14,8 @@ interface FirstProblem<TForm extends HTMLElement> {
  * Takes the person to the first field with something wrong in it, after a form was refused. The button they pressed may
  * be far below it, out of sight on a phone, and a screen reader hears nothing of a red border.
  *
- * The kit's fields mark themselves. A field of your own needs `aria-invalid` on its control, or `data-invalid="true"`
- * around several.
+ * A closed `<details>` around the field is opened first. The kit's fields mark themselves. A field of your own needs
+ * `aria-invalid` on its control, or `data-invalid="true"` around several.
  */
 export function useFirstProblem<TForm extends HTMLElement = HTMLFormElement>(): FirstProblem<TForm> {
     const formRef = useRef<TForm>(null);
@@ -26,6 +26,15 @@ export function useFirstProblem<TForm extends HTMLElement = HTMLFormElement>(): 
 
         const wrong = formRef.current?.querySelector<HTMLElement>(WRONG);
         if (wrong === undefined || wrong === null) return;
+
+        // A field in a folded part cannot take the focus before the part is open.
+        for (
+            let part = wrong.closest('details');
+            part !== null;
+            part = part.parentElement?.closest('details') ?? null
+        ) {
+            part.open = true;
+        }
 
         const control = wrong.matches(CONTROL) ? wrong : wrong.querySelector<HTMLElement>(CONTROL);
         // Its label and its refusal are around it, so the middle of the window and not its edge.

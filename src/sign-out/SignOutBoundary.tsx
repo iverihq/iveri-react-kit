@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Button } from '../component/Button.js';
-import { openModal } from '../component/open-modal.js';
+import { closeModal, openModal } from '../component/open-modal.js';
 import { Spinner } from '../component/Spinner.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
@@ -53,7 +53,7 @@ function SignOutDialog({ signOut }: Readonly<{ signOut: SignOutState }>): React.
 
         // Closed before it is removed, not only removed: closing is what gives focus back to the sign-out button.
         return (): void => {
-            if (typeof element?.close === 'function') element.close();
+            if (element) closeModal(element);
         };
     }, []);
 

@@ -2,7 +2,7 @@ import { MemoryRouter } from 'react-router';
 
 import { LocaleProvider } from '../src/i18n/index.js';
 import { PageTitleProvider } from '../src/page-title/index.js';
-import { AdminShell, ProductShell } from '../src/shell/index.js';
+import { AdminShell, PageTop, ProductShell } from '../src/shell/index.js';
 
 import { previewCatalog, previewLocale } from './preview-catalog.js';
 
@@ -62,6 +62,7 @@ export function ShellPreview(): React.JSX.Element {
             <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
                 <PageTitleProvider productName={ADMIN_PRODUCT}>
                     <MemoryRouter initialEntries={['/1']}>
+                        <PageTop />
                         <AdminShellPreview />
                     </MemoryRouter>
                 </PageTitleProvider>
@@ -73,6 +74,7 @@ export function ShellPreview(): React.JSX.Element {
         <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
             <PageTitleProvider productName="HR">
                 <MemoryRouter initialEntries={['/0']}>
+                    <PageTop />
                     <ProductShell
                         productName="HR"
                         items={ITEMS}

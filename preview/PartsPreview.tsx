@@ -32,6 +32,7 @@ import {
     StatusSteps,
     TextAreaField,
     TextField,
+    useFirstProblem,
     useTranslation,
 } from '../src/index.js';
 import { LicenceBadge, LicencePanel } from '../src/licence/index.js';
@@ -52,6 +53,8 @@ const WORDS = {
         closed: 'დახურული',
         name: 'სახელი და გვარი',
         nameError: 'სახელი აუცილებელია.',
+        folded: 'დამატებით',
+        save: 'შენახვა',
         note: 'შენიშვნა',
         noteHint: 'ამას მხოლოდ თანამშრომლები ხედავენ.',
         language: 'სასურველი ენა',
@@ -91,6 +94,8 @@ const WORDS = {
         closed: 'Закрытые',
         name: 'Имя и фамилия',
         nameError: 'Имя обязательно.',
+        folded: 'Дополнительно',
+        save: 'Сохранить',
         note: 'Заметка',
         noteHint: 'Её видят только сотрудники.',
         language: 'Предпочитаемый язык',
@@ -130,6 +135,8 @@ const WORDS = {
         closed: 'Closed',
         name: 'Full name',
         nameError: 'A name is required.',
+        folded: 'More details',
+        save: 'Save',
         note: 'Note',
         noteHint: 'Only staff see this.',
         language: 'Preferred language',
@@ -200,6 +207,31 @@ const STOPS = [
 
 function Group({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {
     return <div className="grid gap-4 lg:grid-cols-2">{children}</div>;
+}
+
+/** Its one refused field is in a folded part, which only a real browser keeps out of reach. */
+function FoldedForm(): React.JSX.Element {
+    const { t } = useTranslation();
+    const { formRef, showFirst } = useFirstProblem();
+    const [isRefused, setIsRefused] = useState(false);
+
+    return (
+        <form
+            ref={formRef}
+            className="space-y-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                setIsRefused(true);
+                showFirst();
+            }}
+        >
+            <details>
+                <summary className="cursor-pointer py-2 text-label font-medium text-ink">{t('folded')}</summary>
+                <TextField label={t('name')} error={isRefused ? t('nameError') : undefined} />
+            </details>
+            <Button type="submit">{t('save')}</Button>
+        </form>
+    );
 }
 
 function Parts(): React.JSX.Element {
@@ -395,6 +427,9 @@ function Parts(): React.JSX.Element {
                         productName="Iveri"
                         onDone={() => undefined}
                     />
+                </Panel>
+                <Panel title={t('folded')}>
+                    <FoldedForm />
                 </Panel>
             </Group>
 

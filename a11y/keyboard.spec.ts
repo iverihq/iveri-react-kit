@@ -282,6 +282,51 @@ describe('the kit by keyboard alone', () => {
         await page.close();
     });
 
+    it('takes a held Enter for the one press it is, when a window opens and when it closes', async () => {
+        const page = await open('?dialog');
+        const hold = async (): Promise<void> => {
+            // Chrome sends the second `down` of a key that is still down as a repeat, as a slow release does.
+            for (let repeats = 0; repeats < 12; repeats += 1) await page.keyboard.down('Enter');
+            await page.keyboard.up('Enter');
+        };
+        const question = page.locator('dialog[open]');
+        const archived = page.getByRole('status').filter({ hasText: 'არქივშია' });
+
+        await tabTo(page, 'კლიენტის არქივში გადატანა');
+        await hold();
+        expect(await question.count()).toBe(1);
+        expect(await archived.textContent()).toContain('0');
+
+        await hold();
+        expect(await question.count()).toBe(0);
+        expect(await archived.textContent()).toContain('1');
+
+        await tabTo(page, 'კლიენტის წაშლა');
+        await hold();
+        expect(await question.count()).toBe(1);
+        expect(await focusedName(page)).toBe('დატოვება');
+        await hold();
+        expect(await question.count()).toBe(0);
+
+        // A new press in a field of several lines is held as long as the person likes.
+        await page.getByRole('button', { name: 'კლიენტის დამატება' }).click();
+        const note = question.locator('textarea').first();
+        await note.focus();
+        await hold();
+        expect(await note.inputValue()).toBe('\n'.repeat(12));
+        await page.close();
+    });
+
+    it('opens the folded part around a refused field and goes into the field', async () => {
+        const page = await open('?parts', { size: PHONE });
+        await tabTo(page, 'შენახვა');
+        await page.keyboard.press('Enter');
+
+        await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-invalid'))).toBe('true');
+        expect(await page.locator('details').first().getAttribute('open')).not.toBeNull();
+        await page.close();
+    });
+
     it('presses a table row that has something to open', async () => {
         const page = await open('?layout&lang=ka');
         for (let presses = 0; presses < 80; presses += 1) {

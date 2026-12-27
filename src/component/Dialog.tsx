@@ -4,14 +4,16 @@ import { cn } from '../common/index.js';
 import { LocaleContext } from '../i18n/locale.context.js';
 
 import { FOCUS_RING } from './Button.js';
-import { openModal } from './open-modal.js';
+import { closeModal, openModal } from './open-modal.js';
 
-export type DialogSize = 'sm' | 'md' | 'lg';
+export type DialogSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const SIZE_CLASS: Record<DialogSize, string> = {
     sm: 'max-w-sm',
     md: 'max-w-lg',
     lg: 'max-w-2xl',
+    // A picture or a table to read, never a form: a line of fields this wide is hard to follow.
+    xl: 'max-w-4xl',
 };
 
 interface DialogProps {
@@ -71,7 +73,7 @@ export function Dialog({
 
         // Closed before it is removed, not only removed: closing is what gives focus back.
         return (): void => {
-            if (typeof element.close === 'function') element.close();
+            closeModal(element);
         };
     }, []);
 

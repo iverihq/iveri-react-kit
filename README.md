@@ -7,7 +7,7 @@ The Iveri design foundation and the shared React primitives every panel is built
 ```text
 @iveri/react-kit            the components and the i18n runtime, as native ES modules
 @iveri/react-kit/map        RouteMap, a map of a route's stops. `maplibre-gl` is an optional peer
-@iveri/react-kit/shell      AdminShell, ProductShell and PageErrorBoundary. `react-router` is an optional peer
+@iveri/react-kit/shell      AdminShell, ProductShell, PageErrorBoundary and PageTop. `react-router` is an optional peer
 @iveri/react-kit/licence    LicenceBadge and LicencePanel, a company's product licence in a
                             product backoffice. `@iveri/contracts` is an optional peer
 @iveri/react-kit/realtime   openRealtimeSocket and openRealtimeSubscription, a socket to the
@@ -254,7 +254,7 @@ Three rules the components encode, each with a spec:
 
 - **Render a `Dialog` only while it is open**, and outside any other `<form>`. The title and the footer stay in sight while
   the content scrolls. With `onSubmit` the whole dialog is one form (`noValidate`: your own messages, in the reader's
-  language). `size` is `sm`, `md` or `lg`.
+  language). `size` is `sm`, `md`, `lg`, or `xl` for a picture or a table to read.
 - Escape, the close button and a press outside call `onClose`. A press outside does nothing once something was typed, and
   nothing closes it while `isBusy`.
 - **`ConfirmDialog`** is one question: `title`, `children` (what will happen), `confirmLabel`, `cancelLabel`, `isDanger`,
@@ -603,7 +603,17 @@ showFirst();
 ```
 
 `useKeptFocus` gives the focus back when the page disabled or removed the control that had it. `useFirstProblem` takes the person
-to the first field that was refused; put `formRef` on the form. A `Button` with `isLoading` keeps its focus by itself.
+to the first field that was refused, and opens a closed `<details>` around it; put `formRef` on the form. A `Button` with `isLoading` keeps its focus by itself.
+
+```tsx
+import { PageTop } from '@iveri/react-kit/shell';
+
+<BrowserRouter>
+    <PageTop />
+```
+
+`PageTop` opens another page at its top. Without it a page whose data is known already begins where the last one was scrolled to.
+Back, Forward, a filter in the address and a link to `#part` keep the reader's place.
 
 ## Session refresh
 

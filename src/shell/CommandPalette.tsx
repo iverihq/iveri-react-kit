@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { cn } from '../common/index.js';
+import { ignoreHeldEnter } from '../component/held-enter.js';
 import { LONG_WORDS } from '../component/long-words.js';
 import { useTranslation } from '../i18n/use-translation.js';
 
@@ -46,6 +47,7 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
     }, [highlighted]);
 
     function open(command: ShellCommand): void {
+        ignoreHeldEnter();
         onClose();
         void navigate(command.to);
     }
@@ -65,9 +67,12 @@ export function CommandPalette({ sections, commands, onClose }: Readonly<Command
             // Nothing else in here takes focus, and the page behind is not to be reached.
             event.preventDefault();
         } else if (event.key === 'Enter') {
+            // Closing gives the focus back to the button that opened this, and the same Enter would press that.
+            event.preventDefault();
             const command = results.at(highlighted);
 
-            if (command !== undefined) open(command);
+            // One still held down from opening this has chosen nothing.
+            if (command !== undefined && !event.repeat) open(command);
         }
     }
 

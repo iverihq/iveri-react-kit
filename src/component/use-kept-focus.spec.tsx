@@ -134,6 +134,38 @@ describe('useKeptFocus', () => {
         expect(document.activeElement).toBe(named('checkbox', 'Bank'));
     });
 
+    it('passes over a link that is kept from the Tab key and from a screen reader', async () => {
+        function Orders(): React.JSX.Element {
+            useKeptFocus();
+            const [orders, setOrders] = useState(['Lamp', 'Sofa']);
+
+            return (
+                <main>
+                    <ul>
+                        {orders.map((order) => (
+                            <li key={order}>
+                                <a href="/order" aria-hidden tabIndex={-1}>
+                                    <img src="/order.png" alt="" />
+                                </a>
+                                <a href="/order">{order}</a>
+                                <button type="button" onClick={() => setOrders(['Sofa'])}>
+                                    Remove {order}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </main>
+            );
+        }
+
+        render(<Orders />);
+        named('button', 'Remove Lamp').focus();
+        await userEvent.keyboard('{Enter}');
+        await settled();
+
+        expect(document.activeElement).toBe(named('link', 'Sofa'));
+    });
+
     it('leaves the focus where a press beside every control put it', async () => {
         render(<Steps />);
         const user = userEvent.setup();

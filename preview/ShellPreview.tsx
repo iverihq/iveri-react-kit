@@ -27,6 +27,15 @@ const ITEMS = [
     badge: index === 4 ? 2 : undefined,
 }));
 
+/** A client's site of the finance product: on a phone 320 wide four of these words are wider than a fifth of it. */
+const FINANCE_LABELS: Record<string, string[]> = {
+    ka: ['მთავარი', 'თხოვნები', 'საბუთები', 'მიმოწერა', 'ჩაბარებული', 'საფასური'],
+    ru: ['Главная', 'Просьбы', 'Документы', 'Сообщения', 'Сдано', 'Оплата'],
+};
+
+const financeItems = (): typeof ITEMS =>
+    (FINANCE_LABELS[previewLocale()] ?? []).map((label, index) => ({ to: `/${index}`, label, icon, badge: undefined }));
+
 /** Admin labels and names as long as the fleet ships, in Georgian and Russian, which the sidebar must wrap, not cut. */
 const ADMIN_SECTIONS = [
     {
@@ -55,14 +64,19 @@ function AdminShellPreview(): React.JSX.Element {
     );
 }
 
-/** The product frame with Georgian labels, the longest the fleet ships, at `?shell`; the admin frame at `?shell=admin`. */
+/**
+ * The product frame with Georgian labels, the longest the fleet ships, at `?shell`; the admin frame at `?shell=admin`;
+ * the words of a finance client's site at `?shell=finance`.
+ */
 export function ShellPreview(): React.JSX.Element {
-    if (new URLSearchParams(window.location.search).get('shell') === 'admin') {
+    const kind = new URLSearchParams(window.location.search).get('shell');
+
+    if (kind === 'admin') {
         return (
             <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
                 <PageTitleProvider productName={ADMIN_PRODUCT}>
                     <MemoryRouter initialEntries={['/1']}>
-                        <PageTop />
+                        <PageTop movesFocus />
                         <AdminShellPreview />
                     </MemoryRouter>
                 </PageTitleProvider>
@@ -74,10 +88,10 @@ export function ShellPreview(): React.JSX.Element {
         <LocaleProvider catalog={previewCatalog()} initialLocale={previewLocale()}>
             <PageTitleProvider productName="HR">
                 <MemoryRouter initialEntries={['/0']}>
-                    <PageTop />
+                    <PageTop movesFocus />
                     <ProductShell
                         productName="HR"
-                        items={ITEMS}
+                        items={kind === 'finance' ? financeItems() : ITEMS}
                         primaryAction={{ to: '/new', label: 'შვებულების მოთხოვნა' }}
                         user={{ name: 'Nino Beridze' }}
                         onSignOut={() => undefined}

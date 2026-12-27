@@ -615,5 +615,13 @@ starts at the top and a screen reader falls silent. jsdom does so only for a rem
   that has just opened. A window of the kit opens and closes only through `openModal` and `closeModal`.
 - **`PageTop`** (`/shell`, once inside the router) opens another page at its top; the router alone does not. Not built into the two
   shells on purpose: a site that keeps a list beside its detail page must be able to leave it out.
+- **`ignoreHeldEnter` (`held-enter.ts`) belongs before every focus the kit moves after a press** (`useKeptFocus`, `InlineConfirm`,
+  `useOpenedForm`, the windows, the search box). It only prevents the default, so a `keydown` handler of ours asks `event.repeat`.
+- **`PageTop movesFocus`** goes to the heading in a microtask after the effects, because a menu that closes gives the focus back to
+  its button in one of them. It leaves the focus alone inside `<main>`, in a dialog and on a field. Both it and `useKeptFocus` go
+  through `focus-heading.ts`, so whichever comes first the other finds its work done.
+- **`ButtonLink` is in `/shell`**, since the root must not reach `react-router`; `button-class.ts` is the look it shares with `Button`.
+- **The phone's tabs are equal from 375 up.** Below that their basis is `min-content`, so a long word takes room from a short one;
+  `hyphens-manual` there, because a place to hyphenate counts as a place to break in `min-content`.
 - **A row's details button is described by the row's `isPrimary` cell**, since all of them have one name. A row whose primary
   cell holds a link or a button is no Tab stop itself.

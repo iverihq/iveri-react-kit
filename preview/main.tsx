@@ -5,6 +5,7 @@ import { DialogPreview } from './DialogPreview.js';
 import { Gallery } from './Gallery.js';
 import { LayoutPreview } from './LayoutPreview.js';
 import { PageErrorPreview } from './PageErrorPreview.js';
+import { PagesPreview } from './PagesPreview.js';
 import { PartsPreview } from './PartsPreview.js';
 import { ShellPreview } from './ShellPreview.js';
 import { SignOutPreview } from './SignOutPreview.js';
@@ -19,6 +20,7 @@ function pageOf(params: URLSearchParams): React.JSX.Element {
     if (params.has('page-error')) return <PageErrorPreview />;
     if (params.has('dialog')) return <DialogPreview />;
     if (params.has('chart')) return <ChartPreview />;
+    if (params.has('pages')) return <PagesPreview />;
     if (params.has('parts')) return <PartsPreview />;
     if (params.has('layout')) return <LayoutPreview />;
 

@@ -22,6 +22,16 @@ const SCREENS: readonly Screen[] = [
     { name: 'the charts', address: '?chart' },
     { name: 'the product frame', address: '?shell' },
     { name: 'the admin frame', address: '?shell=admin' },
+    { name: 'a site with a header of its own', address: '?pages', languages: ['ka', 'ru'] },
+    {
+        name: 'a question in the page',
+        address: '?pages',
+        languages: ['ka', 'ru'],
+        prepare: async (page) => {
+            await page.locator('[data-notes] button').nth(1).click();
+            await page.getByRole('alertdialog').waitFor();
+        },
+    },
     { name: 'tabs and a table at their longest', address: '?layout', languages: ['ka', 'ru'] },
     { name: 'a page that failed', address: '?page-error' },
     { name: 'a page that failed in the admin frame', address: '?page-error=admin' },

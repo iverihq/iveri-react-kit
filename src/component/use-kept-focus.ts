@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
 
+import { focusHeading } from '../common/focus-heading.js';
+
+import { ignoreHeldEnter } from './held-enter.js';
+
 /** Where an element stood: its parent and its place among the parent's children, from the inside out. */
 interface Place {
     parent: Element;
@@ -17,11 +21,15 @@ const REACHABLE = 'a[href], button, select, summary, [tabindex="0"], input[type=
 const isFree = (element: HTMLElement): boolean =>
     !element.matches(':disabled') && !element.hidden && element.closest('[hidden], [inert]') === null;
 
+/** One the Tab key stops at. A picture's link beside the same link in words is often kept from the key and the reader. */
+const isStop = (element: HTMLElement): boolean =>
+    isFree(element) && element.tabIndex >= 0 && element.closest('[aria-hidden="true"]') === null;
+
 const firstIn = (element: Element | undefined): HTMLElement | null => {
     if (!(element instanceof HTMLElement)) return null;
-    if (element.matches(REACHABLE) && isFree(element)) return element;
+    if (element.matches(REACHABLE) && isStop(element)) return element;
 
-    return [...element.querySelectorAll<HTMLElement>(REACHABLE)].find(isFree) ?? null;
+    return [...element.querySelectorAll<HTMLElement>(REACHABLE)].find(isStop) ?? null;
 };
 
 const placesOf = (element: Element): Place[] => {
@@ -45,20 +53,6 @@ const nearest = (places: readonly Place[]): HTMLElement | null => {
     }
 
     return null;
-};
-
-/**
- * Another page begins at its heading, so that a screen reader says where the person has come to. It does not scroll: the
- * same happens after the browser's Back, and when a page draws itself again, where the reader's place must stay.
- */
-const showHeading = (): void => {
-    const heading = document.querySelector<HTMLElement>('main h1');
-    if (heading === null) return;
-
-    heading.tabIndex = -1;
-    // Nothing to press, so no ring that says there is.
-    heading.style.outline = 'none';
-    heading.focus({ preventScroll: true });
 };
 
 /**
@@ -93,8 +87,9 @@ export function useKeptFocus(): void {
         };
         const giveBack = (): void => {
             if (last === null || document.activeElement !== document.body) return;
+            ignoreHeldEnter();
             if (address !== window.location.pathname) {
-                showHeading();
+                focusHeading();
                 return;
             }
 
@@ -104,7 +99,7 @@ export function useKeptFocus(): void {
             if (spot === null) return;
             // A page may be drawn again when its answer has come: its new heading takes the place of the first one, however
             // long that takes. What stands nearest would be the link above it.
-            if (!spot.element.isConnected && spot === behind && spot.element.matches('h1')) showHeading();
+            if (!spot.element.isConnected && spot === behind && spot.element.matches('h1')) focusHeading();
             else if (!spot.element.isConnected) nearest(spot.places)?.focus();
             else if (isFree(spot.element)) spot.element.focus();
         };

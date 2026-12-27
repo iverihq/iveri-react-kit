@@ -92,6 +92,12 @@ const focusedName = (page: Page): Promise<string> =>
 const isFocusIn = (page: Page, selector: string): Promise<boolean> =>
     page.evaluate((inside) => document.activeElement?.closest(inside) !== null, selector);
 
+/** Chrome sends the second `down` of a key that is still down as a repeat, as a slow release does. */
+async function hold(page: Page, key = 'Enter'): Promise<void> {
+    for (let repeats = 0; repeats < 12; repeats += 1) await page.keyboard.down(key);
+    await page.keyboard.up(key);
+}
+
 /** Presses Tab until focus is on the control of that name. */
 async function tabTo(page: Page, name: string | RegExp): Promise<void> {
     for (let presses = 0; presses < 80; presses += 1) {
@@ -106,9 +112,17 @@ describe('the kit by keyboard alone', () => {
     const open = useBrowser();
 
     it.each(
-        ['?', '?parts', '?shell', '?shell=admin', '?layout&lang=ka', '?dialog', '?chart', '?page-error=admin'].flatMap(
-            (address) => [PHONE, LAPTOP].map((size) => ({ address, size, width: size.width })),
-        ),
+        [
+            '?',
+            '?parts',
+            '?shell',
+            '?shell=admin',
+            '?layout&lang=ka',
+            '?dialog',
+            '?chart',
+            '?page-error=admin',
+            '?pages',
+        ].flatMap((address) => [PHONE, LAPTOP].map((size) => ({ address, size, width: size.width }))),
     )('marks every stop of $address at $width and hides none behind a bar', async ({ address, size }) => {
         const page = await open(address, { size });
         const forwards = await walk(page);
@@ -127,6 +141,7 @@ describe('the kit by keyboard alone', () => {
         ['?shell', LAPTOP],
         ['?shell=admin', PHONE],
         ['?shell=admin', LAPTOP],
+        ['?pages', PHONE],
     ])('offers to skip the menu first in %s, and goes to the page', async (address, size) => {
         const page = await open(address, { size });
         await page.keyboard.press('Tab');
@@ -187,6 +202,22 @@ describe('the kit by keyboard alone', () => {
         await page.keyboard.press('Escape');
         expect(await page.getByRole('dialog').count()).toBe(0);
         expect(await focusedName(page)).toMatch(/^ძებნა/u);
+        await page.close();
+    });
+
+    it('chooses nothing in the search box with an Enter that is still held from opening it', async () => {
+        const page = await open('?shell=admin');
+        const title = await page.title();
+        await tabTo(page, /^ძებნა/u);
+        await hold(page);
+        expect(await page.getByRole('dialog').count()).toBe(1);
+        expect(await page.title()).toBe(title);
+
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        await hold(page);
+        await expect.poll(() => page.title()).toContain('Правила отсутствий');
+        expect(await page.getByRole('dialog').count()).toBe(0);
         await page.close();
     });
 
@@ -284,36 +315,207 @@ describe('the kit by keyboard alone', () => {
 
     it('takes a held Enter for the one press it is, when a window opens and when it closes', async () => {
         const page = await open('?dialog');
-        const hold = async (): Promise<void> => {
-            // Chrome sends the second `down` of a key that is still down as a repeat, as a slow release does.
-            for (let repeats = 0; repeats < 12; repeats += 1) await page.keyboard.down('Enter');
-            await page.keyboard.up('Enter');
-        };
         const question = page.locator('dialog[open]');
         const archived = page.getByRole('status').filter({ hasText: 'არქივშია' });
 
         await tabTo(page, 'კლიენტის არქივში გადატანა');
-        await hold();
+        await hold(page);
         expect(await question.count()).toBe(1);
         expect(await archived.textContent()).toContain('0');
 
-        await hold();
+        await hold(page);
         expect(await question.count()).toBe(0);
         expect(await archived.textContent()).toContain('1');
 
         await tabTo(page, 'კლიენტის წაშლა');
-        await hold();
+        await hold(page);
         expect(await question.count()).toBe(1);
         expect(await focusedName(page)).toBe('დატოვება');
-        await hold();
+        await hold(page);
         expect(await question.count()).toBe(0);
 
         // A new press in a field of several lines is held as long as the person likes.
         await page.getByRole('button', { name: 'კლიენტის დამატება' }).click();
         const note = question.locator('textarea').first();
         await note.focus();
-        await hold();
+        await hold(page);
         expect(await note.inputValue()).toBe('\n'.repeat(12));
+        await page.close();
+    });
+
+    describe('from page to page', () => {
+        const place = (page: Page): Promise<string> =>
+            page.evaluate(
+                () => `${document.activeElement?.tagName} ${document.activeElement?.textContent.slice(0, 40)}`,
+            );
+        const scrolled = (page: Page): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+
+        it('begins at the heading when the link that opened the page stays', async () => {
+            const page = await open('?pages');
+            await page.evaluate(() => {
+                window.scrollTo(0, 600);
+            });
+            await tabTo(page, 'ახალი კამპანია');
+            await page.keyboard.press('Enter');
+            // The page draws one heading while it loads and another one after that.
+            await expect.poll(() => place(page)).toBe('H1 იტვირთება');
+            await expect.poll(() => place(page)).toBe('H1 ახალი კამპანია');
+            expect(await scrolled(page)).toBe(0);
+
+            await page.keyboard.press('Shift+Tab');
+            expect(await focusedName(page)).toBe('კამპანიები');
+            await page.close();
+        });
+
+        it('waits at the page for a heading that comes late', async () => {
+            const page = await open('?pages');
+            await tabTo(page, 'კამპანიები');
+            await page.keyboard.press('Enter');
+            await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
+            await expect.poll(() => place(page)).toBe('H1 კამპანიები');
+            await page.close();
+        });
+
+        it('leaves the reader where they were after a filter and after Back', async () => {
+            const page = await open('?pages');
+            await tabTo(page, 'მხოლოდ ღია');
+            await page.keyboard.press('Enter');
+            expect(page.url()).toMatch(/\?open$/u);
+            expect(await focusedName(page)).toBe('მხოლოდ ღია');
+
+            const link = page.locator('header').getByRole('link', { name: 'კამპანიები' });
+            await link.focus();
+            await page.keyboard.press('Enter');
+            await expect.poll(() => place(page)).toBe('H1 კამპანიები');
+            await link.focus();
+            await page.goBack();
+            await page.getByRole('heading', { level: 1, name: 'შენიშვნები' }).waitFor();
+            expect(await focusedName(page)).toBe('კამპანიები');
+            await page.close();
+        });
+
+        it('begins at the heading for a page opened from the search box and from the phone bar’s More', async () => {
+            const admin = await open('?shell=admin');
+            await tabTo(admin, /^ძებნა/u);
+            await admin.keyboard.press('Enter');
+            await admin.keyboard.press('Enter');
+            await expect.poll(() => place(admin)).toBe('H1 მიმოხილვა');
+            await admin.close();
+
+            const phone = await open('?shell', { size: PHONE });
+            await tabTo(phone, 'მეტი');
+            await phone.keyboard.press('Enter');
+            await phone.keyboard.press('Enter');
+            await expect.poll(() => place(phone)).toBe('H1 მთავარი');
+            await phone.close();
+        });
+    });
+
+    describe('a question in the page', () => {
+        const notes = (page: Page): Promise<number> => page.locator('[data-notes] > li').count();
+
+        it('is not answered by a held Enter, whichever button comes first', async () => {
+            const page = await open('?pages');
+            await tabTo(page, 'წაშლა: დარეკვა ორშაბათს');
+            await hold(page);
+            expect(await page.locator('[data-question]').count()).toBe(1);
+            expect(await notes(page)).toBe(3);
+            await page.close();
+        });
+
+        it('starts on the way out, and gives the place back to the button', async () => {
+            const page = await open('?pages');
+            const button = 'წაშლა: დოკუმენტების გაგზავნა';
+            await tabTo(page, button);
+            await hold(page);
+            const question = page.getByRole('alertdialog');
+            expect(await question.count()).toBe(1);
+            expect(await focusedName(page)).toBe('უკან');
+
+            await hold(page);
+            expect(await question.count()).toBe(0);
+            await expect.poll(() => focusedName(page)).toBe(button);
+
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Escape');
+            expect(await question.count()).toBe(0);
+            expect(await notes(page)).toBe(3);
+
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Enter');
+            await expect.poll(() => notes(page)).toBe(2);
+            await expect.poll(() => focusedName(page)).toBe('წაშლა: შეხვედრის დანიშვნა');
+            await page.close();
+        });
+
+        it('stays with the reason when it did not work', async () => {
+            const page = await open('?pages');
+            await tabTo(page, 'წაშლა: შეხვედრის დანიშვნა');
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Enter');
+            await page.getByRole('alert').waitFor();
+            expect(await focusedName(page)).toBe('წაშლა');
+            await page.close();
+        });
+
+        it('is not answered by the second press of a double one', async () => {
+            const page = await open('?pages');
+            await page.getByRole('button', { name: 'წაშლა: დოკუმენტების გაგზავნა' }).click();
+            // The second click of two, on the answer that is drawn where the button was.
+            await page
+                .getByRole('alertdialog')
+                .getByRole('button', { name: 'წაშლა' })
+                .dispatchEvent('click', { detail: 2 });
+            await page.waitForTimeout(500);
+            expect(await notes(page)).toBe(3);
+            await page.close();
+        });
+    });
+
+    it('goes into a form that a key has opened in the page, and not into one that a finger has', async () => {
+        const page = await open('?pages', { size: PHONE });
+        await tabTo(page, 'შენიშვნის დამატება');
+        await hold(page);
+        const form = page.locator('form');
+        expect(await form.count()).toBe(1);
+        await expect.poll(() => isFocusIn(page, 'form')).toBe(true);
+
+        // The next Enter is a new press, and sends it.
+        await page.keyboard.press('Enter');
+        expect(await form.count()).toBe(0);
+
+        await page.getByRole('button', { name: 'შენიშვნის დამატება' }).click();
+        await form.waitFor();
+        await page.waitForTimeout(100);
+        expect(await isFocusIn(page, 'form')).toBe(false);
+        await page.close();
+    });
+
+    it.each(
+        [320, 360, 375].flatMap((width) =>
+            [
+                ['?shell', 'ka'],
+                ['?shell=finance', 'ka'],
+                ['?shell=finance', 'ru'],
+            ].map(([address, language]) => ({ width, address, language })),
+        ),
+    )('breaks no word of the phone bar in $address, $language at $width', async ({ width, address, language }) => {
+        const page = await open(`${address}&lang=${language}`, { size: { width, height: 700 } });
+        const broken = await page.locator('nav.fixed span[title]').evaluateAll((labels) =>
+            labels
+                .filter((label) => {
+                    const text = document.createRange();
+                    text.selectNodeContents(label);
+                    const lines = new Set(Array.from(text.getClientRects(), (box) => Math.round(box.top))).size;
+
+                    return lines > label.textContent.split(' ').length;
+                })
+                .map((label) => label.textContent),
+        );
+        expect(broken).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         await page.close();
     });
 

@@ -231,7 +231,9 @@ const MAX_PHONE_TABS = 5;
 
 const tabClass = (isActive: boolean): string =>
     cn(
-        'relative flex min-h-16 flex-col items-center justify-start gap-1 px-1 pb-1.5 pt-2.5 text-2xs font-medium',
+        'relative flex min-h-16 min-w-0 flex-1 flex-col items-center justify-start gap-1 px-1 pb-1.5 pt-2.5 text-2xs font-medium',
+        // Equal tabs, but on a phone narrower than 375 a long word takes room from a short one instead of being broken.
+        'max-[23.4rem]:basis-[min-content]',
         'transition-colors duration-fast',
         FOCUS_RING,
         isActive ? 'text-accent' : 'text-muted',
@@ -243,7 +245,10 @@ const tabClass = (isActive: boolean): string =>
  */
 function TabLabel({ children }: Readonly<{ children: string }>): React.JSX.Element {
     return (
-        <span title={children} className={cn('line-clamp-2 max-w-full text-center leading-tight', LONG_WORDS)}>
+        <span
+            title={children}
+            className={cn('line-clamp-2 max-w-full text-center leading-tight max-[23.4rem]:hyphens-manual', LONG_WORDS)}
+        >
             {children}
         </span>
     );
@@ -329,10 +334,7 @@ function PhoneTabs({ items }: Readonly<{ items: ShellNavItem[] }>): React.JSX.El
                     </ul>
                 </div>
             )}
-            <div
-                className="grid"
-                style={{ gridTemplateColumns: `repeat(${tabs.length + (hasMore ? 1 : 0)}, minmax(0, 1fr))` }}
-            >
+            <div className="flex">
                 {tabs.map((item) => (
                     <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => tabClass(isActive)}>
                         <TabIcon item={item} />

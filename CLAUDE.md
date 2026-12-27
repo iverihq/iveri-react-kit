@@ -611,5 +611,7 @@ starts at the top and a screen reader falls silent. jsdom does so only for a rem
   browser check sees that), **`useKeptFocus`** (once, at the root of a site) to what took the place
   of a control the page itself disabled or removed. `useKeptFocus` never picks a text field: a phone would open its keyboard.
   A page's heading that is replaced after loading gives the focus to the new heading, not to the link above it.
+- **`PageTop`** (`/shell`, once inside the router) opens another page at its top; the router alone does not. Not built into the two
+  shells on purpose: a site that keeps a list beside its detail page must be able to leave it out.
 - **A row's details button is described by the row's `isPrimary` cell**, since all of them have one name. A row whose primary
   cell holds a link or a button is no Tab stop itself.

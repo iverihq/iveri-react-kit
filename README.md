@@ -311,7 +311,8 @@ function App() {
   the middle of its page. With **`movesFocus`** the keyboard goes to the new page's `<h1>` too, or to `<main>` until there is
   one, also when the link that opened it stays, as in a menu. Back, a filter and `#part` keep the reader's place; so does a page
   that puts the focus somewhere itself. It needs an `<h1>` inside `<main>`, and `useKeptFocus` beside it, which follows a
-  heading that is drawn again after loading.
+  heading that is drawn again after loading. Where a phone hides a list, heading and all, for what was opened from it, the
+  keyboard goes to `<main>`; on a laptop, where the list stays, it stays on the row.
 - **`<PageTop hasLanguageInPath />`** where every address begins with its language (`/ka/prices`): another language is then the
   same page.
 - **Leave `PageTop` out where a list stays beside its detail page** (an inbox): opening a row there is not another page.

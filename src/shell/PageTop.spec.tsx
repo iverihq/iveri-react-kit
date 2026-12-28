@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router';
+import { createMemoryRouter, Link, Outlet, RouterProvider, useParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PageTop } from './PageTop.js';
@@ -80,6 +80,21 @@ function Late(): React.JSX.Element {
     );
 }
 
+/** On a phone the open conversation takes the place of the list, heading and all. */
+function Chats(): React.JSX.Element {
+    const { who } = useParams();
+
+    return (
+        <>
+            <div data-hidden={who === undefined ? undefined : ''}>
+                <h1>Chats</h1>
+                <Link to="/chats/nino">Nino</Link>
+            </div>
+            {who !== undefined && <p>Hello</p>}
+        </>
+    );
+}
+
 const openSite = (movesFocus: boolean): Router => {
     const router = createMemoryRouter(
         [
@@ -98,6 +113,7 @@ const openSite = (movesFocus: boolean): Router => {
                     { path: '/', element: <h1>Home</h1> },
                     { path: '/prices', element: <h1>Prices</h1> },
                     { path: '/late', element: <Late /> },
+                    { path: '/chats/:who?', element: <Chats /> },
                     { path: '/form', element: <input aria-label="Name" autoFocus /> },
                 ],
             },
@@ -116,6 +132,7 @@ describe('PageTop with movesFocus', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+        Reflect.deleteProperty(Element.prototype, 'checkVisibility');
     });
 
     const heading = (name: string): HTMLElement => screen.getByRole('heading', { name });
@@ -161,5 +178,22 @@ describe('PageTop with movesFocus', () => {
         screen.getByLabelText('Search').focus();
         await act(() => router.navigate('/prices'));
         expect(document.activeElement).toBe(screen.getByLabelText('Search'));
+    });
+
+    it('begins at the page when the pressed row is hidden with its heading, and stays on a row that is not', async () => {
+        const router = openSite(true);
+        await act(() => router.navigate('/chats'));
+        screen.getByRole('link', { name: 'Nino' }).focus();
+        await act(() => router.navigate('/chats/nino'));
+        expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Nino' }));
+
+        await act(() => router.navigate('/chats'));
+        // jsdom draws nothing, so it is told what a phone hides.
+        Element.prototype.checkVisibility = function (this: Element): boolean {
+            return this.closest('[data-hidden]') === null;
+        };
+        screen.getByRole('link', { name: 'Nino' }).focus();
+        await act(() => router.navigate('/chats/nino'));
+        expect(document.activeElement).toBe(screen.getByRole('main'));
     });
 });

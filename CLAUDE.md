@@ -620,6 +620,9 @@ starts at the top and a screen reader falls silent. jsdom does so only for a rem
 - **`PageTop movesFocus`** goes to the heading in a microtask after the effects, because a menu that closes gives the focus back to
   its button in one of them. It leaves the focus alone inside `<main>`, in a dialog and on a field. Both it and `useKeptFocus` go
   through `focus-heading.ts`, so whichever comes first the other finds its work done.
+- **Only what is drawn is a place.** A row hidden by a class together with its list is still `document.activeElement` until the
+  browser draws next, and a hidden `<h1>` takes no focus. `isDrawn` asks `checkVisibility`, which jsdom does not have: there
+  everything counts as drawn, unless a spec says otherwise. The inbox in `?pages` is the browser's check.
 - **`ButtonLink` is in `/shell`**, since the root must not reach `react-router`; `button-class.ts` is the look it shares with `Button`.
 - **The phone's tabs are equal from 375 up.** Below that their basis is `min-content`, so a long word takes room from a short one;
   `hyphens-manual` there, because a place to hyphenate counts as a place to break in `min-content`.

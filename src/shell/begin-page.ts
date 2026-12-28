@@ -1,11 +1,12 @@
-import { focusHeading, focusPlace } from '../common/focus-heading.js';
+import { focusPageStart, isDrawn } from '../common/focus-heading.js';
 
 const FIELD = 'input, select, textarea, [contenteditable="true"]';
 
 /** The page has put the focus somewhere itself, or the reader is typing, as in a search box above the page. */
 function isPlaceTaken(main: HTMLElement): boolean {
     const active = document.activeElement;
-    if (active === null || active === main) return false;
+    // A row that has just been hidden with its list is still named here, and loses the focus a moment later.
+    if (active === null || active === main || !isDrawn(active)) return false;
 
     return main.contains(active) || active.matches(FIELD) || active.closest('dialog, [role="dialog"]') !== null;
 }
@@ -18,20 +19,15 @@ function isPlaceTaken(main: HTMLElement): boolean {
  */
 export function beginPage(): () => void {
     let isStopped = false;
-    const waiting = new MutationObserver(() => {
-        if (document.activeElement?.matches('main') !== true || focusHeading()) waiting.disconnect();
-    });
+    let stopWaiting = (): void => undefined;
 
     queueMicrotask(() => {
         const main = document.querySelector<HTMLElement>('main');
-        if (isStopped || main === null || isPlaceTaken(main) || focusHeading()) return;
-
-        focusPlace(main);
-        waiting.observe(document.body, { childList: true, subtree: true });
+        if (!isStopped && main !== null && !isPlaceTaken(main)) stopWaiting = focusPageStart();
     });
 
     return (): void => {
         isStopped = true;
-        waiting.disconnect();
+        stopWaiting();
     };
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { focusHeading } from '../common/focus-heading.js';
+import { focusHeading, focusPageStart, isDrawn } from '../common/focus-heading.js';
 
 import { ignoreHeldEnter } from './held-enter.js';
 
@@ -19,7 +19,7 @@ interface Spot {
 const REACHABLE = 'a[href], button, select, summary, [tabindex="0"], input[type="checkbox"], input[type="radio"]';
 
 const isFree = (element: HTMLElement): boolean =>
-    !element.matches(':disabled') && !element.hidden && element.closest('[hidden], [inert]') === null;
+    !element.matches(':disabled') && element.closest('[hidden], [inert]') === null && isDrawn(element);
 
 /** One the Tab key stops at. A picture's link beside the same link in words is often kept from the key and the reader. */
 const isStop = (element: HTMLElement): boolean =>
@@ -74,6 +74,7 @@ export function useKeptFocus(): void {
         /** The last one that was in the page itself: a dialog may take the control that opened it away. */
         let behind: Spot | null = null;
         let address = '';
+        let stopWaiting = (): void => undefined;
 
         const remember = ({ target }: FocusEvent): void => {
             if (!(target instanceof HTMLElement)) return;
@@ -89,7 +90,9 @@ export function useKeptFocus(): void {
             if (last === null || document.activeElement !== document.body) return;
             ignoreHeldEnter();
             if (address !== window.location.pathname) {
-                focusHeading();
+                // A page without a heading yet is still being drawn, and may choose a place of its own. One whose heading is
+                // hidden is not: its list has made room for what was opened.
+                if (!focusHeading() && document.querySelector('main h1') !== null) stopWaiting = focusPageStart();
                 return;
             }
 
@@ -116,6 +119,7 @@ export function useKeptFocus(): void {
 
         return (): void => {
             observer.disconnect();
+            stopWaiting();
             document.removeEventListener('focusin', remember);
             document.removeEventListener('pointerdown', forget, true);
         };

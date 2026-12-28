@@ -394,6 +394,36 @@ describe('the kit by keyboard alone', () => {
             await page.close();
         });
 
+        it('begins at the page when the pressed row and the heading are hidden with their list', async () => {
+            const page = await open('?pages', { size: PHONE });
+            await tabTo(page, 'შეტყობინებები');
+            await page.keyboard.press('Enter');
+            await expect.poll(() => place(page)).toBe('H1 შეტყობინებები');
+
+            await tabTo(page, 'ნინო ბერიძე');
+            await page.keyboard.press('Enter');
+            await page.getByText('გამარჯობა').waitFor();
+            expect(await page.locator('[data-list]').isVisible()).toBe(false);
+            expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
+            await page.keyboard.press('Tab');
+            expect(await focusedName(page)).toBe('უკან');
+
+            await page.keyboard.press('Enter');
+            await expect.poll(() => place(page)).toBe('H1 შეტყობინებები');
+            await page.close();
+        });
+
+        it('leaves the focus on a row whose list stays beside what it opened', async () => {
+            const page = await open('?pages');
+            await tabTo(page, 'შეტყობინებები');
+            await page.keyboard.press('Enter');
+            await tabTo(page, 'ნინო ბერიძე');
+            await page.keyboard.press('Enter');
+            await page.getByText('გამარჯობა').waitFor();
+            expect(await focusedName(page)).toBe('ნინო ბერიძე');
+            await page.close();
+        });
+
         it('begins at the heading for a page opened from the search box and from the phone bar’s More', async () => {
             const admin = await open('?shell=admin');
             await tabTo(admin, /^ძებნა/u);

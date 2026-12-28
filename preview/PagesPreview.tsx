@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
+import { BrowserRouter, NavLink, Route, Routes, useNavigate, useParams } from 'react-router';
 
 import {
     Button,
@@ -33,6 +33,11 @@ const WORDS = {
         second: 'დოკუმენტების გაგზავნა',
         third: 'შეხვედრის დანიშვნა',
         filter: 'მხოლოდ ღია',
+        messages: 'შეტყობინებები',
+        nino: 'ნინო ბერიძე',
+        dato: 'დათო გელაშვილი',
+        choose: 'აირჩიეთ საუბარი',
+        hello: 'გამარჯობა, როდის ხართ ღია?',
     },
     ru: {
         notes: 'Заметки',
@@ -50,6 +55,11 @@ const WORDS = {
         second: 'Отправить документы',
         third: 'Назначить встречу',
         filter: 'Только открытые',
+        messages: 'Сообщения',
+        nino: 'Нино Беридзе',
+        dato: 'Дато Гелашвили',
+        choose: 'Выберите переписку',
+        hello: 'Здравствуйте, когда вы открыты?',
     },
 };
 
@@ -240,6 +250,59 @@ function Campaigns(): React.JSX.Element {
     return isLoaded ? <PageHeader title={t('campaigns')} /> : <p>{t('loading')}</p>;
 }
 
+/** What somebody wrote, once the answer has come. It has no heading of the page. */
+function Conversation({ name }: Readonly<{ name: string }>): React.JSX.Element {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const [isLoaded, setIsLoaded] = useState(false);
+
+    useEffect(() => {
+        const answer = setTimeout(() => {
+            setIsLoaded(true);
+        }, 200);
+
+        return (): void => {
+            clearTimeout(answer);
+        };
+    }, []);
+
+    return (
+        <section aria-label={name} className="flex flex-col items-start gap-3">
+            <Button size="sm" className="md:hidden" onClick={() => void navigate('/messages')}>
+                {t('back')}
+            </Button>
+            <p className="text-body text-ink">{isLoaded ? t('hello') : t('loading')}</p>
+        </section>
+    );
+}
+
+/** A list that stays beside the open conversation on a laptop. On a phone the conversation takes its place, heading and all. */
+function Messages(): React.JSX.Element {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const { who } = useParams();
+
+    return (
+        <div className="grid gap-6 md:grid-cols-2">
+            <div data-list className={who === undefined ? '' : 'hidden md:block'}>
+                <PageHeader title={t('messages')} />
+                <ul className="mt-4 flex flex-col items-start gap-2">
+                    {['nino', 'dato'].map((name) => (
+                        <li key={name}>
+                            <Button onClick={() => void navigate(`/messages/${name}`)}>{t(name)}</Button>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            {who === undefined ? (
+                <p className="hidden text-body text-muted md:block">{t('choose')}</p>
+            ) : (
+                <Conversation key={who} name={t(who)} />
+            )}
+        </div>
+    );
+}
+
 /** A site with a header of its own, in the place of the kit's two shells. */
 function Site(): React.JSX.Element {
     const { t } = useTranslation();
@@ -261,12 +324,16 @@ function Site(): React.JSX.Element {
                     <NavLink to="/campaigns/new" className="py-1 text-link underline">
                         {t('campaign')}
                     </NavLink>
+                    <NavLink to="/messages" className="py-1 text-link underline">
+                        {t('messages')}
+                    </NavLink>
                 </nav>
             </header>
             <MainContent className="mx-auto max-w-4xl p-4">
                 <Routes>
                     <Route path="/campaigns" element={<Campaigns />} />
                     <Route path="/campaigns/new" element={<NewCampaign />} />
+                    <Route path="/messages/:who?" element={<Messages />} />
                     <Route path="*" element={<Notes />} />
                 </Routes>
             </MainContent>

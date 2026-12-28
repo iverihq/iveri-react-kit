@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { useKeptFocus } from './use-kept-focus.js';
 
@@ -77,7 +77,45 @@ function LoadedPage({ stage }: { stage: Stage }): React.JSX.Element {
     );
 }
 
+/** On a phone an open chat takes the place of the list, heading and all, and the pressed row goes away. */
+function Chats(): React.JSX.Element {
+    useKeptFocus();
+    const [stage, setStage] = useState<'list' | 'open' | 'answered'>('list');
+    const open = (): void => {
+        window.history.pushState(null, '', '/chats/nino');
+        setStage('open');
+    };
+
+    return (
+        <main>
+            <div data-hidden={stage === 'list' ? undefined : ''}>
+                <h1>Chats</h1>
+                {stage === 'list' && (
+                    <button type="button" onClick={open}>
+                        Nino
+                    </button>
+                )}
+            </div>
+            {stage === 'answered' && <h1>Nino Beridze</h1>}
+            <button type="button" onClick={() => setStage('answered')}>
+                Answer
+            </button>
+        </main>
+    );
+}
+
+/** jsdom draws nothing, so it is told what a class would hide. */
+const hideMarked = (): void => {
+    Element.prototype.checkVisibility = function (this: Element): boolean {
+        return this.closest('[data-hidden]') === null;
+    };
+};
+
 describe('useKeptFocus', () => {
+    afterEach(() => {
+        Reflect.deleteProperty(Element.prototype, 'checkVisibility');
+    });
+
     it.each<{ name: string; between: Stage[] }>([
         { name: 'at once', between: [] },
         { name: 'after a moment without one', between: ['nothing yet'] },
@@ -103,6 +141,48 @@ describe('useKeptFocus', () => {
         await settled();
 
         expect(document.activeElement).toBe(named('heading', 'A new client'));
+    });
+
+    it('begins at the page when the heading is hidden, and at a heading that comes later', async () => {
+        hideMarked();
+        window.history.pushState(null, '', '/chats');
+        render(<Chats />);
+        named('button', 'Nino').focus();
+        await userEvent.keyboard('{Enter}');
+        await settled();
+        expect(document.activeElement).toBe(screen.getByRole('main'));
+
+        await act(async () => Promise.resolve(named('button', 'Answer').click()));
+        await settled();
+        expect(document.activeElement).toBe(named('heading', 'Nino Beridze'));
+    });
+
+    it('passes over a control that is not drawn', async () => {
+        function Rows(): React.JSX.Element {
+            useKeptFocus();
+            const [isRemoved, setIsRemoved] = useState(false);
+
+            return (
+                <main>
+                    {isRemoved || (
+                        <button type="button" onClick={() => setIsRemoved(true)}>
+                            Remove
+                        </button>
+                    )}
+                    <button type="button" data-hidden="">
+                        For a phone
+                    </button>
+                    <button type="button">For a laptop</button>
+                </main>
+            );
+        }
+
+        hideMarked();
+        render(<Rows />);
+        named('button', 'Remove').focus();
+        await userEvent.keyboard('{Enter}');
+        await settled();
+        expect(document.activeElement).toBe(named('button', 'For a laptop'));
     });
 
     it('gives a box back the focus once its answer has come', async () => {

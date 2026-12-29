@@ -45,3 +45,26 @@ describe('the numbers inside a sentence', () => {
         expect(formatMessage('ka', '{total, number, ::currency/GEL}', { total: 5 })).toBe('5,00\u00a0₾');
     });
 });
+
+describe('a value that ends with a full stop', () => {
+    it('ends the sentence by itself', () => {
+        expect(formatMessage('ru', 'Запись до {date}.', { date: '24 дек.' })).toBe('Запись до 24 дек.');
+        expect(formatMessage('ru', 'До {date}. Потом {next}.', { date: '24 дек.', next: '3 янв.' })).toBe(
+            'До 24 дек. Потом 3 янв.',
+        );
+        expect(
+            formatMessage('en', '{count, plural, one {# car for {who}} other {# cars for {who}}}.', {
+                count: 2,
+                who: 'Rioni Ltd.',
+            }),
+        ).toBe('2 cars for Rioni Ltd.');
+    });
+
+    it('stays as it is in the middle of a sentence and before three points', () => {
+        expect(formatMessage('ru', 'С {from} по {to}, «{from}».', { from: '24 дек.', to: '3 янв.' })).toBe(
+            'С 24 дек. по 3 янв., «24 дек.».',
+        );
+        expect(formatMessage('en', 'Calling {who}...', { who: 'Rioni Ltd.' })).toBe('Calling Rioni Ltd....');
+        expect(formatMessage('en', '{said}.', { said: 'Well..' })).toBe('Well...');
+    });
+});

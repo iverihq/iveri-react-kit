@@ -765,7 +765,8 @@ t('inbox.unread', { count: 3 });
 
 **A link that names a language.** The platform's emails link to `…?workspace=&token=&lang=ka|ru|en`, the language the email is
 written in. A site that people open from them passes `readsLinkLocale`: such a link opens in that language over a remembered
-one, keeps it as the chosen one, and `lang` leaves the address. A language the catalogue does not hold changes nothing. A site
+one, keeps it as the chosen one, and `lang` leaves the address. A language the catalogue does not hold, or `lang` twice,
+changes nothing. It is read in the first render, so a prerendered site does not take it: its HTML could not know. A site
 whose language is in the path redirects the bare link itself, with `linkLocale(search, codes)` and `withoutLinkLocale(search)`.
 
 Three behaviours worth knowing:

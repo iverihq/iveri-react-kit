@@ -2,14 +2,15 @@
 export const LINK_LOCALE_PARAMETER = 'lang';
 
 /**
- * The language a link asks its page to open in (`/confirm-email?workspace=…&token=…&lang=ru`), or null when it names none
- * or one this site does not have, which then changes nothing.
+ * The language a link asks its page to open in (`/confirm-email?workspace=…&token=…&lang=ru`), or null when it names none,
+ * one this site does not have, or more than one, which then changes nothing.
  *
  * For a site whose language is in the path, which redirects a link without one. A site that remembers the language under a
  * storage key passes `readsLinkLocale` to `LocaleProvider` instead.
  */
 export const linkLocale = <Code extends string>(search: string, known: Iterable<Code>): Code | null => {
-    const asked = new URLSearchParams(search).get(LINK_LOCALE_PARAMETER)?.toLowerCase();
+    const named = new URLSearchParams(search).getAll(LINK_LOCALE_PARAMETER);
+    const asked = named.length === 1 ? named[0]?.toLowerCase() : undefined;
 
     for (const code of known) {
         if (code === asked) return code;

@@ -22,7 +22,8 @@ interface LocaleProviderProps {
     /**
      * Opens a link that names a language (`?lang=ru`, as the platform's emails do) in it, over a remembered one, and keeps it
      * as the chosen language. The word is then taken out of the address, so that a language chosen afterwards survives a
-     * reload. A language the catalogue does not hold changes nothing. Read once, when the app starts.
+     * reload. A language the catalogue does not hold changes nothing. Read once, when the app starts,
+     * in the first render: not for a site that is prerendered, whose HTML could not know it.
      */
     readsLinkLocale?: boolean;
 

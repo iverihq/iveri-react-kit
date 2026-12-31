@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 
 import { LocaleProvider } from './LocaleProvider.js';
 import { LocaleSelect } from './LocaleSelect.js';
@@ -179,6 +179,25 @@ describe('LocaleProvider', () => {
             expect(screen.getByTestId('locale').textContent).toBe('ka');
             expect(window.localStorage.getItem('test.locale')).toBe('ka');
             expect(window.location.search).toBe('?token=one&lang=de');
+        });
+
+        it('opens in it where the browser keeps nothing', () => {
+            const refuse = (): never => {
+                throw new DOMException('denied', 'SecurityError');
+            };
+            const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+            const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+
+            try {
+                open('/confirm-email?token=one&lang=ru');
+
+                expect(screen.getByTestId('locale').textContent).toBe('ru');
+                expect(window.location.search).toBe('?token=one');
+                expect(write).toHaveBeenCalled();
+            } finally {
+                read.mockRestore();
+                write.mockRestore();
+            }
         });
 
         it('is not read where the site did not ask for it', () => {

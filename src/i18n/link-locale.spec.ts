@@ -13,7 +13,16 @@ describe('linkLocale', () => {
         expect(linkLocale(search, KNOWN)).toBe(expected);
     });
 
-    it.each(['', '?token=one', '?lang=', '?lang=de', '?lang=ru-RU', '?language=ru'])('is nothing for %j', (search) => {
+    it.each([
+        '',
+        '?token=one',
+        '?lang=',
+        '?lang=de',
+        '?lang=ru-RU',
+        '?language=ru',
+        '?lang=ru&lang=ka',
+        '?lang=ru&lang=ru',
+    ])('is nothing for %j', (search) => {
         expect(linkLocale(search, KNOWN)).toBeNull();
     });
 });

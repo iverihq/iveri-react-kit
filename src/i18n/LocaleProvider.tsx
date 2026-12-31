@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { formatMessage } from './format-message.js';
+import { linkLocale, withoutLinkLocale } from './link-locale.js';
 import { LocaleContext, type LocaleContextValue } from './locale.context.js';
 import type { TranslationCatalog, TranslationValues } from './translation-catalog.type.js';
 
@@ -18,8 +19,25 @@ interface LocaleProviderProps {
      */
     storageKey?: string;
 
+    /**
+     * Opens a link that names a language (`?lang=ru`, as the platform's emails do) in it, over a remembered one, and keeps it
+     * as the chosen language. The word is then taken out of the address, so that a language chosen afterwards survives a
+     * reload. A language the catalogue does not hold changes nothing. Read once, when the app starts.
+     */
+    readsLinkLocale?: boolean;
+
     children: ReactNode;
 }
+
+const storeLocale = (storageKey: string | undefined, locale: string): void => {
+    if (!storageKey || typeof window === 'undefined') return;
+
+    try {
+        window.localStorage.setItem(storageKey, locale);
+    } catch {
+        // See readStoredLocale: an unavailable store costs the preference, not the render.
+    }
+};
 
 const readStoredLocale = (storageKey: string | undefined, known: Set<string>): string | null => {
     if (!storageKey || typeof window === 'undefined') return null;
@@ -63,12 +81,18 @@ export function LocaleProvider({
     catalog,
     initialLocale,
     storageKey,
+    readsLinkLocale = false,
     children,
 }: Readonly<LocaleProviderProps>): React.JSX.Element {
     const known = useMemo(() => new Set(catalog.locales.map((locale) => locale.code)), [catalog]);
 
+    const [fromLink] = useState(() =>
+        readsLinkLocale && typeof window !== 'undefined' ? linkLocale(window.location.search, known) : null,
+    );
+
     const [locale, setLocaleState] = useState<string>(
         () =>
+            fromLink ??
             readStoredLocale(storageKey, known) ??
             (initialLocale && known.has(initialLocale) ? initialLocale : null) ??
             readPreferredLocale(known) ??
@@ -80,16 +104,20 @@ export function LocaleProvider({
             if (!known.has(next)) return;
 
             setLocaleState(next);
-
-            if (!storageKey || typeof window === 'undefined') return;
-            try {
-                window.localStorage.setItem(storageKey, next);
-            } catch {
-                // See readStoredLocale: an unavailable store costs the preference, not the render.
-            }
+            storeLocale(storageKey, next);
         },
         [known, storageKey],
     );
+
+    // After the first render, by when the router has read the address. Its own state in the history entry is kept.
+    useEffect(() => {
+        if (fromLink === null) return;
+
+        storeLocale(storageKey, fromLink);
+
+        const { pathname, search, hash } = window.location;
+        window.history.replaceState(window.history.state, '', pathname + withoutLinkLocale(search) + hash);
+    }, [fromLink, storageKey]);
 
     // Screen readers, hyphenation and `:lang()` all key off this, and a panel that switches
     // language without it is announcing Georgian text as English.

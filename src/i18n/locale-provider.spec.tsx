@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it, beforeEach } from 'vitest';
 
 import { LocaleProvider } from './LocaleProvider.js';
@@ -50,6 +51,7 @@ function Probe({
 describe('LocaleProvider', () => {
     beforeEach(() => {
         window.localStorage.clear();
+        window.history.replaceState(null, '', '/');
     });
 
     it('renders the active locale', () => {
@@ -130,6 +132,62 @@ describe('LocaleProvider', () => {
         );
 
         expect(screen.getByTestId('locale').textContent).toBe('ru');
+    });
+
+    describe('a link that names a language', () => {
+        const open = (address: string, readsLinkLocale = true): void => {
+            window.history.replaceState({ idx: 3 }, '', address);
+            render(
+                <StrictMode>
+                    <LocaleProvider catalog={catalog} storageKey="test.locale" readsLinkLocale={readsLinkLocale}>
+                        <LocaleSelect label="Language" />
+                        <Probe messageKey="nav.inbox" />
+                    </LocaleProvider>
+                </StrictMode>,
+            );
+        };
+
+        it('opens in it over a remembered one, and is remembered', () => {
+            window.localStorage.setItem('test.locale', 'ka');
+            open('/confirm-email?workspace=ezo&token=a%2Bb&lang=ru#top');
+
+            expect(screen.getByTestId('locale').textContent).toBe('ru');
+            expect(window.localStorage.getItem('test.locale')).toBe('ru');
+        });
+
+        it('takes only the language out of the address, and keeps the history entry', () => {
+            open('/confirm-email?workspace=ezo&token=a%2Bb&lang=ru#top');
+
+            expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+                '/confirm-email?workspace=ezo&token=a%2Bb#top',
+            );
+            expect(window.history.state).toEqual({ idx: 3 });
+        });
+
+        it('gives way to a language chosen afterwards', async () => {
+            open('/confirm-email?token=one&lang=ru');
+            await userEvent.setup().selectOptions(screen.getByLabelText('Language'), 'ka');
+
+            expect(screen.getByTestId('locale').textContent).toBe('ka');
+            expect(window.localStorage.getItem('test.locale')).toBe('ka');
+        });
+
+        it('changes nothing for a language the catalogue does not hold', () => {
+            window.localStorage.setItem('test.locale', 'ka');
+            open('/confirm-email?token=one&lang=de');
+
+            expect(screen.getByTestId('locale').textContent).toBe('ka');
+            expect(window.localStorage.getItem('test.locale')).toBe('ka');
+            expect(window.location.search).toBe('?token=one&lang=de');
+        });
+
+        it('is not read where the site did not ask for it', () => {
+            window.localStorage.setItem('test.locale', 'ka');
+            open('/confirm-email?token=one&lang=ru', false);
+
+            expect(screen.getByTestId('locale').textContent).toBe('ka');
+            expect(window.location.search).toBe('?token=one&lang=ru');
+        });
     });
 
     it('labels every option with its flag and its own language', () => {
